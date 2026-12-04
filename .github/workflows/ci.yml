@@ -36,7 +36,7 @@ jobs:
         run: |
           bad=0
           for d in conformance/invalid/*; do
-            reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > out.txt 2>&1; rc=$?
+            rc=0; reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > out.txt 2>&1 || rc=$?
             if [ "$rc" != 1 ]; then echo "::error::$d: v2-fsck exited $rc, want 1"; cat out.txt; bad=1; fi
           done
           exit $bad
