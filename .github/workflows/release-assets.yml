@@ -1,0 +1,30 @@
+name: release-assets
+# When a GitHub release is published (publish.yml sends the same release to PyPI), this checks that the tag names the
+# package's version and attaches the conformance corpus and the spec as a tarball, the sdist and wheel, and
+# SHA256SUMS. A reader in any language pins the corpus by version and checksum, as delta-kernel-rs pins Delta's
+# acceptance tests (DAT).
+on:
+  release: {types: [published]}
+permissions: {contents: read}
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: "${{ github.event.release.tag_name }}"}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: the tag names the package's version
+        env: {TAG: "${{ github.event.release.tag_name }}"}
+        run: |
+          want=$(python -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")
+          code=$(python -c "import re; print(re.search(r'__version__ = \"(.+)\"', open('python/mvs/__init__.py').read())[1])")
+          test "${TAG#v}" = "$want" && test "$want" = "$code" || { echo "::error::tag $TAG, pyproject $want, mvs.__version__ $code"; exit 1; }
+      - name: the corpus, the spec and the package, with SHA256SUMS
+        env: {TAG: "${{ github.event.release.tag_name }}", GH_TOKEN: "${{ github.token }}"}
+        run: |
+          pip install build && python -m build python --outdir assets
+          tar czf "assets/mvs-conformance-$TAG.tar.gz" conformance spec LICENSE
+          (cd assets && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          gh release upload "$TAG" assets/* --repo "$GITHUB_REPOSITORY" --clobber

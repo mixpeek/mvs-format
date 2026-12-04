@@ -1,0 +1,14 @@
+name: Bug
+description: A reader, connector or check does something wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "The command or code you ran, what it did, and what you expected."}
+    validations: {required: true}
+  - type: textarea
+    id: repro
+    attributes: {label: How to reproduce, description: "The smallest namespace or steps that show it. A namespace from conformance/ is ideal."}
+  - type: input
+    id: version
+    attributes: {label: Version, description: "`python -c 'import mvs; print(mvs.__version__)'`, or the commit"}

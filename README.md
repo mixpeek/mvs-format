@@ -19,7 +19,7 @@ pass the conformance corpus.
 | [`spec/sql-tables.md`](spec/sql-tables.md) | how a collection reads as a SQL table in place: rows, columns, types, one commit per query |
 | [`reader/`](reader/) | `msf-read`, a standalone reader and validator in Rust that links none of the MVS shard: `mvs fsck` for v1, `mvs v2-fsck` for v2 |
 | [`lifecycle/`](lifecycle/) | the end-to-end checks: a namespace read live through DuckDB, Polars and pandas, exported to Parquet, and compared value by value with the Mixpeek or minipeek API that serves it; and Looker's path, the generated LookML queried through the Postgres-wire endpoint by psycopg and pgjdbc. Results on production namespaces |
-| [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow and Looker connectors |
+| [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow, LangChain and Looker connectors. The list, with what checks each, is [`docs/integrations.md`](docs/integrations.md) |
 | [`conformance/`](conformance/) | namespaces the MVS shard and minipeek wrote, plus broken ones every reader must refuse, with each reader's results |
 
 ## Roadmap
@@ -31,6 +31,7 @@ pass the conformance corpus.
 | Reader and validator (`reader/`): v1 in full, v2 commit chain and WAL integrity | here |
 | Python reader and writer (`python/`): the WAL, documents at any commit, Arrow tables per the SQL mapping, exact vector search | here |
 | Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for every v2 namespace, compacted or not |
+| LangChain (`python/mvs/langchain.py`): a VectorStore and retriever over a namespace | here: passes LangChain's own conformance suite (`langchain-tests`) |
 | Looker (`python/mvs/looker.py`): LookML generated per collection, and a read-only Postgres-wire endpoint Looker's PostgreSQL 9.5+ dialect connects to | here: every field of 7 production Mixpeek namespaces and minipeek's answers through psycopg and pgjdbc as Python computes it; runs in CI |
 | Independent generation reader in pure Python (`python/mvs/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |

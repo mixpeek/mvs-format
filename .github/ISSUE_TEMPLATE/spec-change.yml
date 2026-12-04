@@ -1,0 +1,19 @@
+name: Spec change
+description: Propose a change to the MVS format (spec/)
+labels: [spec]
+body:
+  - type: textarea
+    id: change
+    attributes: {label: The change, description: "The bytes, keys or rules that change, and the spec sections they touch."}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why, description: "What it makes possible, or what goes wrong today without it."}
+    validations: {required: true}
+  - type: textarea
+    id: compat
+    attributes: {label: Older readers, description: "What a reader that predates the change does with the new bytes: refuse with which error (spec A.6), or read correctly."}
+    validations: {required: true}
+  - type: textarea
+    id: cases
+    attributes: {label: Conformance cases, description: "The valid namespace that uses it, and any invalid one a reader must refuse."}

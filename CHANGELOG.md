@@ -1,0 +1,35 @@
+# Changelog
+
+User-visible changes to the spec, the readers and the connectors. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+Spec versions (2.0-draft) are separate from package versions.
+
+## Unreleased
+
+### Added
+
+- LangChain vector store, `mvs.langchain.MVSVectorStore`, which passes LangChain's own conformance suite
+  (`langchain-tests`): search, add, delete and get by id, sync and async.
+- Looker: `mvs.lookml` generates LookML per collection, and `mvs.serve` is a read-only Postgres-wire endpoint for
+  Looker's PostgreSQL dialect.
+- `lifecycle/`: checks that compare Mixpeek and minipeek namespaces, read live and exported to Parquet, with the
+  APIs that serve them, plus Looker's path through psycopg and pgjdbc.
+- Daft, Hugging Face datasets, Spark, PyTorch and Ray connectors, each run in CI by the `engines` job.
+- The Python reader reads compacted namespaces through their generation (meta.json, payload runs, id runs and
+  rerank rows).
+- The WAL running setsum (spec A.5.2). CI requires both readers to compute the same one.
+- Conformance corpus: namespaces written by the MVS shard and by minipeek, and eight broken namespaces that every
+  reader must refuse.
+- Releases: a published GitHub release goes to PyPI by trusted publishing (`publish.yml`) and carries the
+  conformance corpus, the spec and SHA256SUMS (`release-assets.yml`).
+
+### Changed
+
+- The Rust reader refuses an unknown op kind and a commit stored under another commit's key.
+
+## 0.1.0 (not yet released)
+
+- The MVS storage format spec, 2.0-draft, and the SQL table mapping.
+- `msf-read`, the standalone Rust reader and validator, with the v1 spec.
+- `mvs`, the pure-Python reader, writer and search, with DuckDB, Polars, pandas, DataFusion and PyArrow
+  connectors.
