@@ -162,6 +162,35 @@ def test_pyarrow_dataset(tmp_path):
     assert d.to_table(filter=pads.field("topic") == "pets").column("document_id").to_pylist() == ["d3"]
 
 
+def test_daft(tmp_path):
+    pytest.importorskip("daft")
+    df = mvs.daft(_plane(tmp_path), "notes")
+    assert sorted(df.where(df["topic"] == "food").to_pydict()["document_id"]) == ["d1", "d2"]
+
+
+def test_hugging_face_datasets(tmp_path):
+    pytest.importorskip("datasets")
+    d = mvs.hf(_plane(tmp_path), "notes", vectors=True)
+    assert len(d) == 3 and set(d.filter(lambda r: r["topic"] == "pets")["document_id"]) == {"d3"}
+
+
+def test_torch(tmp_path):
+    pytest.importorskip("torch")
+    d = mvs.torch(_plane(tmp_path), "notes", "e")
+    v, i = d[0]
+    assert len(d) == 3 and tuple(v.shape) == (3,)
+
+
+def test_spark(tmp_path):
+    ps = pytest.importorskip("pyspark.sql")
+    import shutil
+
+    if not shutil.which("java"):
+        pytest.skip("no java")
+    s = ps.SparkSession.builder.master("local[1]").getOrCreate()
+    assert mvs.spark(s, _plane(tmp_path), "notes").filter("topic = 'food'").count() == 2
+
+
 def test_cli(tmp_path, capsys):
     from mvs.__main__ import main
 

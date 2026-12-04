@@ -18,7 +18,7 @@ pass the conformance corpus.
 | [`spec/format-v1.md`](spec/format-v1.md) | the v1 snapshot format, which namespaces used before v2 (cited as MSF-SPEC in the reader) |
 | [`spec/sql-tables.md`](spec/sql-tables.md) | how a collection reads as a SQL table in place: rows, columns, types, one commit per query |
 | [`reader/`](reader/) | `msf-read`, a standalone reader and validator in Rust that links none of the MVS shard: `mvs fsck` for v1, `mvs v2-fsck` for v2 |
-| [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray and PyArrow connectors |
+| [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch and PyArrow connectors |
 | [`conformance/`](conformance/) | namespaces the MVS shard and minipeek wrote, plus broken ones every reader must refuse, with each reader's results |
 
 ## Roadmap
@@ -29,7 +29,7 @@ pass the conformance corpus.
 | SQL table mapping | here, 0.1 draft |
 | Reader and validator (`reader/`): v1 in full, v2 commit chain and WAL integrity | here |
 | Python reader and writer (`python/`): the WAL, documents at any commit, Arrow tables per the SQL mapping, exact vector search | here |
-| Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, PyArrow datasets, local or s3://, gs://, az:// | here, for namespaces before their first compaction |
+| Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for namespaces before their first compaction |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
 | v2 generations (payload runs, id runs, vectors) to Arrow, in place, so the connectors read compacted namespaces too | in progress |
 | DuckDB extension with vector search | planned |

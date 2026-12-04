@@ -6,7 +6,11 @@
     pdf = mvs.pandas("./plane", "notes")                      # a pandas DataFrame
     ctx = mvs.datafusion("./plane")                           # a DataFusion SessionContext with every collection
     ds = mvs.ray("./plane", "notes")                          # a Ray Dataset
-    d = mvs.dataset("./plane", "notes")                       # a pyarrow.dataset.Dataset (what Spark, Daft and others take)
+    d = mvs.dataset("./plane", "notes")                       # a pyarrow.dataset.Dataset
+    mvs.daft("./plane", "notes")                              # a Daft DataFrame
+    mvs.hf("./plane", "notes")                                # a Hugging Face datasets.Dataset
+    mvs.spark(spark, "./plane", "notes")                      # a Spark DataFrame (Arrow-enabled conversion)
+    mvs.torch("./plane", "notes", "e")                        # a torch Dataset of (vector, document_id)
 
 Every call pins one commit (the head, or `at=`) and reads every collection at it. Each takes `namespace=` when the
 plane holds several. The engines are optional dependencies, imported only when you call their function.
@@ -92,6 +96,57 @@ def dataset(root, collection: str | None = None, namespace: str | None = None, *
 
     ns, ts = _tables(root, namespace, **kw)
     return pads.dataset(_one(ts, collection, ns.id))
+
+
+def daft(root, collection: str | None = None, namespace: str | None = None, **kw):
+    d = _need("daft", "daft")
+    ns, ts = _tables(root, namespace, **kw)
+    return d.from_arrow(_one(ts, collection, ns.id))
+
+
+def hf(root, collection: str | None = None, namespace: str | None = None, **kw):
+    """A Hugging Face datasets.Dataset over the same Arrow table (no copy)."""
+    ds = _need("datasets", "hf")
+    ns, ts = _tables(root, namespace, **kw)
+    return ds.Dataset(_one(ts, collection, ns.id))
+
+
+def spark(session, root, collection: str | None = None, namespace: str | None = None, **kw):
+    """A Spark DataFrame. Uses Spark's Arrow path (spark.sql.execution.arrow.pyspark.enabled) when it is on."""
+    ns, ts = _tables(root, namespace, **kw)
+    t = _one(ts, collection, ns.id)
+    if hasattr(session, "createDataFrame") and hasattr(session.conf, "get"):
+        try:
+            session.conf.set("spark.sql.execution.arrow.pyspark.enabled", "true")
+        except Exception:
+            pass
+    return session.createDataFrame(t.to_pandas())
+
+
+def torch(root, collection: str | None = None, vector: str | None = None, namespace: str | None = None, **kw):
+    """A torch.utils.data.Dataset of (vector tensor, document_id) for one dense vector index."""
+    th = _need("torch", "torch")
+    import numpy as np
+
+    ns, ts = _tables(root, namespace, vectors=True, **kw)
+    t = _one(ts, collection, ns.id)
+    vs = t.column("_vectors").combine_chunks()
+    names = [f.name for f in vs.type]
+    name = vector or (names[0] if len(names) == 1 else None)
+    if name not in names:
+        raise KeyError(f"name a vector index: {', '.join(names)}")
+    col = vs.field(name)
+    ids = t.column("document_id").to_pylist()
+    rows = [(i, np.asarray(v, np.float32)) for i, v in zip(ids, col.to_pylist()) if v is not None]
+
+    class _D(th.utils.data.Dataset):
+        def __len__(self):
+            return len(rows)
+
+        def __getitem__(self, k):
+            return th.from_numpy(rows[k][1]), rows[k][0]
+
+    return _D()
 
 
 def _one(ts: dict, collection: str | None, ns: str) -> Any:

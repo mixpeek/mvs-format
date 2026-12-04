@@ -19,6 +19,10 @@ mvs.pandas("./plane", "notes")        # pandas DataFrame
 mvs.datafusion("./plane")             # DataFusion SessionContext, every collection registered
 mvs.dataset("./plane", "notes")       # pyarrow.dataset.Dataset, for anything that takes Arrow
 mvs.ray("./plane", "notes")           # Ray Dataset
+mvs.daft("./plane", "notes")          # Daft DataFrame
+mvs.hf("./plane", "notes")            # Hugging Face datasets.Dataset
+mvs.spark(spark, "./plane", "notes")  # Spark DataFrame
+mvs.torch("./plane", "notes", "e")    # torch Dataset of (vector, document_id)
 mvs.search("./plane", "e", query_vector, k=10)   # exact vector search, no server
 
 w = mvs.open("./plane").writer("ns_demo")        # write your own: create-only commits, numbered from 1
@@ -58,7 +62,8 @@ Collections become Arrow tables as [`spec/sql-tables.md`](../spec/sql-tables.md)
 - **The conformance corpus.** [`../conformance`](../conformance) holds namespaces from the shard and from
   minipeek, which must read as their `expected.json` says. It also holds eight broken namespaces, each refused
   with the error code `cases.json` names. `reader/`, Mixpeek's Rust validator, runs on the same corpus.
-- **The engines.** DuckDB, Polars, pandas, DataFusion and PyArrow datasets each answer a query in the tests.
+- **The engines.** DuckDB, Polars, pandas, DataFusion, PyArrow datasets, Daft and Hugging Face datasets each answer
+  a query in CI. The Spark and torch tests run wherever pyspark (with Java) or torch is installed.
 
 ## License
 
