@@ -14,12 +14,15 @@ use msf_read::{exit, fsck, history, homes, inspect, plan, prefix::Dataset, snaps
     about = "Read, validate and inspect a .mvs prefix without the shard"
 )]
 struct Cli {
-    /// Local directory containing `snapshots/`, or omit and pass --bucket.
+    /// Local directory containing `snapshots/`, or omit and pass --bucket or --s3-bucket.
     #[arg(long, global = true)]
     root: Option<String>,
     /// GCS bucket holding the tree.
     #[arg(long, global = true)]
     bucket: Option<String>,
+    /// S3 bucket holding the tree (AWS, or any S3-compatible store named by AWS_ENDPOINT_URL).
+    #[arg(long, global = true)]
+    s3_bucket: Option<String>,
     /// Tree root inside the bucket. Every deployed plane writes `mvs`.
     #[arg(long, global = true, default_value = "mvs")]
     store_prefix: String,
@@ -117,10 +120,11 @@ enum Cmd {
 }
 
 fn open(cli: &Cli) -> Result<Dataset> {
-    match (&cli.root, &cli.bucket) {
-        (Some(root), None) => Dataset::local(root, &cli.namespace, &cli.shard),
-        (None, Some(bucket)) => Dataset::gcs(bucket, &cli.store_prefix, &cli.namespace, &cli.shard),
-        _ => anyhow::bail!("pass exactly one of --root (local) or --bucket (GCS)"),
+    match (&cli.root, &cli.bucket, &cli.s3_bucket) {
+        (Some(root), None, None) => Dataset::local(root, &cli.namespace, &cli.shard),
+        (None, Some(bucket), None) => Dataset::gcs(bucket, &cli.store_prefix, &cli.namespace, &cli.shard),
+        (None, None, Some(bucket)) => Dataset::s3(bucket, &cli.store_prefix, &cli.namespace, &cli.shard),
+        _ => anyhow::bail!("pass exactly one of --root (local), --bucket (GCS) or --s3-bucket (S3)"),
     }
 }
 

@@ -42,6 +42,45 @@ jobs:
         run: |
           pytest -q -rs python/tests/test_mvs.py -k "spark or ray or torch or daft or hugging" | tee out.txt
           if grep -q SKIPPED out.txt; then echo "::error::an engine test was skipped"; exit 1; fi
+  s3:
+    # s3:// read by both readers from RustFS, an S3-compatible store, must equal the corpus read from disk.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: rustfsadmin        # the throwaway container's default keys; nothing else accepts them
+      AWS_SECRET_ACCESS_KEY: rustfsadmin
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://127.0.0.1:9000
+      MVS_TEST_S3: s3://mvs/conformance
+    steps:
+      - uses: actions/checkout@v5
+      - name: RustFS
+        run: |
+          docker run -d --name rustfs -p 9000:9000 rustfs/rustfs:1.0.7
+          for i in $(seq 1 30); do aws s3 ls > /dev/null 2>&1 && break; sleep 2; done
+          aws s3 mb s3://mvs && aws s3 cp --recursive --quiet conformance s3://mvs/conformance
+          aws s3 ls --recursive s3://mvs/conformance | wc -l
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -e 'python[duckdb,cloud]' pytest
+      - name: the Python reader over s3:// equals the disk, namespace by namespace
+        run: |
+          pytest -q -rs python/tests/test_s3.py | tee out.txt
+          if grep -q SKIPPED out.txt; then echo "::error::the s3 test was skipped"; exit 1; fi
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: reader}
+      - run: cargo build --release --locked --manifest-path reader/Cargo.toml
+      - name: the Rust reader over S3 computes each valid namespace's WAL running setsum
+        run: |
+          for d in conformance/valid/*; do
+            n=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['namespace'])" "$d/expected.json")
+            want=$(python3 -c "import json,sys; e=json.load(open(sys.argv[1])); print(e['wal_setsum'], e['wal_ops'])" "$d/expected.json")
+            out=$(reader/target/release/mvs --s3-bucket mvs --store-prefix "$d" --namespace "$n" v2-fsck --strict)
+            got=$(echo "$out" | sed -n 's/^WAL running setsum at commit [0-9]*: \([0-9a-f]*\) over \([0-9]*\) ops$/\1 \2/p')
+            if [ "$got" != "$want" ]; then echo "::error::$d over S3: rust setsum '$got', want '$want'"; echo "$out" | tail -5; exit 1; fi
+            echo "$d: $got"
+          done
   reader:
     runs-on: ubuntu-latest
     timeout-minutes: 30

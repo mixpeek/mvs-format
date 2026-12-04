@@ -3,7 +3,8 @@
 What reads MVS namespaces today, where the code lives, and what checks it. Every integration is part of the
 `mvs-format` Python package, and each engine is an optional extra
 (`pip install "mvs-format[duckdb,polars]"`). Each one reads one pinned commit and every collection at it, from a
-local disk, `s3://`, `gs://` or `az://`.
+local disk, `s3://`, `gs://` or `az://`. CI reads the whole conformance corpus over `s3://` from RustFS, an
+S3-compatible store, with both readers; `gs://` is checked on Mixpeek's production namespaces (`lifecycle/`).
 
 | Integration | Call | Extra | Checked by | Downloads/month* |
 |---|---|---|---|---|

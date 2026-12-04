@@ -51,6 +51,30 @@ impl Dataset {
         })
     }
 
+    /// Open a dataset in an S3 bucket, or any S3-compatible store. Credentials come
+    /// from the usual AWS environment; `AWS_ENDPOINT_URL` names a store other than
+    /// AWS (RustFS, SeaweedFS, MinIO), and `AWS_REGION` defaults to us-east-1.
+    pub fn s3(
+        bucket: &str,
+        store_prefix: &str,
+        namespace_id: &str,
+        shard_id: &str,
+    ) -> Result<Self> {
+        let mut b = opendal::services::S3::default()
+            .bucket(bucket)
+            .region(&std::env::var("AWS_REGION").unwrap_or_else(|_| "us-east-1".into()));
+        if let Ok(endpoint) = std::env::var("AWS_ENDPOINT_URL") {
+            b = b.endpoint(&endpoint);
+        }
+        let op = Operator::new(b).context("opening the S3 store")?;
+        Ok(Dataset {
+            op,
+            root: store_prefix.trim_end_matches('/').to_string(),
+            namespace_id: namespace_id.to_string(),
+            shard_id: shard_id.to_string(),
+        })
+    }
+
     /// A key relative to the store's tree root (the v2 layout's `ns/...`).
     pub fn store_key(&self, rest: &str) -> String {
         self.key(rest)

@@ -23,6 +23,9 @@ Spec versions (2.0-draft) are separate from package versions.
 - Releases: a published GitHub release goes to PyPI by trusted publishing (`publish.yml`) and carries the
   conformance corpus, the spec and SHA256SUMS (`release-assets.yml`).
 
+- The Rust reader reads from S3 and S3-compatible stores (`--s3-bucket`, `AWS_ENDPOINT_URL`).
+- CI's `s3` job reads the conformance corpus over `s3://` from RustFS with both readers.
+
 ### Changed
 
 - The Rust reader refuses an unknown op kind and a commit stored under another commit's key.
