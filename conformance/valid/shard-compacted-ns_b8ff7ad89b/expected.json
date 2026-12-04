@@ -1,0 +1,687 @@
+{
+ "after_each_commit": {
+  "1": {
+   "documents": 1,
+   "ids_sha256": "9fe0bcca009d6201b188defd5cc7a3ece814864545a2bbfb3e8b90e6fc217c9d"
+  },
+  "10": {
+   "documents": 10,
+   "ids_sha256": "1775e6a890636564debd57db3ed5fec92989cca2d803d83e17c0eb6a920b5fc3"
+  },
+  "11": {
+   "documents": 11,
+   "ids_sha256": "5db43a54fc5cceb86a8f42d0aca16725c778c4a3a7b7cfca7a101596f7404f3a"
+  },
+  "12": {
+   "documents": 12,
+   "ids_sha256": "a05b5a044fc3f2851ae91b1b37ccf848e53ab7b1df2e2069b4d03f907ca6ed47"
+  },
+  "13": {
+   "documents": 24,
+   "ids_sha256": "acb396bf762939479f8d03c957167cfc76edad47da55de9d76592b91ead0a2bb"
+  },
+  "2": {
+   "documents": 2,
+   "ids_sha256": "a375d307f2bafbb1b8a695baa7c026d1de89944adf52566b600a880fc12bc71d"
+  },
+  "3": {
+   "documents": 3,
+   "ids_sha256": "dd21db33035a2c41b6d1acc1c64175e4231bf9eb2843ed13bad491d272b42c28"
+  },
+  "4": {
+   "documents": 4,
+   "ids_sha256": "74ffa2b1d061ed2c555ab9fd3167fe80845d0e6fba25dd0ab10642a5a254f450"
+  },
+  "5": {
+   "documents": 5,
+   "ids_sha256": "ab84e6fc927dce651305cee45e44a251028a46ca44d18cd649a237acbfd37a94"
+  },
+  "6": {
+   "documents": 6,
+   "ids_sha256": "fc3aaca4694308cac99fe974ea1da83f58c427d38df591195d1d47c2bdb11a4c"
+  },
+  "7": {
+   "documents": 7,
+   "ids_sha256": "d947f31b85d711920dcb04e5449241f25f562768a94e05335eab3b30ba47671d"
+  },
+  "8": {
+   "documents": 8,
+   "ids_sha256": "80e61d2ecee3aa6239c9d06701680659f5dd35be65f333f34faa41ba9d363494"
+  },
+  "9": {
+   "documents": 9,
+   "ids_sha256": "00d99895259c47fffb4ac9cdc0b38f0c73bb8429be3e7be1d68d0db1bfc2ebc5"
+  }
+ },
+ "commits": 13,
+ "final_documents": {
+  "doc_18f62d1a27": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005142,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_fc5f5ef29b",
+      "source_object_id": "obj_fc5f5ef29b"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_18f62d1a27",
+    "note_id": "n07",
+    "root_object_id": "obj_fc5f5ef29b",
+    "source_object_id": "obj_fc5f5ef29b",
+    "text": "The night train from Vienna reaches Venice by breakfast.",
+    "topic": "travel"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -0.7276
+    }
+   }
+  },
+  "doc_26517b34a8": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005089,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_ea4cca3ce3",
+      "source_object_id": "obj_ea4cca3ce3"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_26517b34a8",
+    "note_id": "n04",
+    "root_object_id": "obj_ea4cca3ce3",
+    "source_object_id": "obj_ea4cca3ce3",
+    "text": "Slow-roasted tomatoes with garlic make a quick pasta sauce.",
+    "topic": "food"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -1.1471
+    }
+   }
+  },
+  "doc_4622c1a85e": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.0051079,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_f21c927ef7",
+      "source_object_id": "obj_f21c927ef7"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_4622c1a85e",
+    "note_id": "n05",
+    "root_object_id": "obj_f21c927ef7",
+    "source_object_id": "obj_f21c927ef7",
+    "text": "Sourdough needs a lively starter and a long cold proof.",
+    "topic": "food"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -1.4596
+    }
+   }
+  },
+  "doc_7abf86affe": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005014,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_a25d0b7752",
+      "source_object_id": "obj_a25d0b7752"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_7abf86affe",
+    "note_id": "n01",
+    "root_object_id": "obj_a25d0b7752",
+    "source_object_id": "obj_a25d0b7752",
+    "text": "The dog sleeps all afternoon on the warm kitchen floor.",
+    "topic": "pets"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": 1.0911
+    }
+   }
+  },
+  "doc_839a490f5a": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005125,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_adcd9af34d",
+      "source_object_id": "obj_adcd9af34d"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_839a490f5a",
+    "note_id": "n06",
+    "root_object_id": "obj_adcd9af34d",
+    "source_object_id": "obj_adcd9af34d",
+    "text": "A ripe avocado gives a little when you press it.",
+    "topic": "food"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -1.5275
+    }
+   }
+  },
+  "doc_8427524496": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005186,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_c72315bb5e",
+      "source_object_id": "obj_c72315bb5e"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_8427524496",
+    "note_id": "n09",
+    "root_object_id": "obj_c72315bb5e",
+    "source_object_id": "obj_c72315bb5e",
+    "text": "Book mountain huts in the Dolomites months ahead.",
+    "topic": "travel"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": 0.8321
+    }
+   }
+  },
+  "doc_875503c841": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005204,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_1264db22d7",
+      "source_object_id": "obj_1264db22d7"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_875503c841",
+    "note_id": "n10",
+    "root_object_id": "obj_1264db22d7",
+    "source_object_id": "obj_1264db22d7",
+    "text": "First box is fifty percent off with free delivery.",
+    "topic": "money"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": 0.7746
+    }
+   }
+  },
+  "doc_95af11af1c": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005234,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_565260ecc5",
+      "source_object_id": "obj_565260ecc5"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_95af11af1c",
+    "note_id": "n12",
+    "root_object_id": "obj_565260ecc5",
+    "source_object_id": "obj_565260ecc5",
+    "text": "An index fund spreads your savings across many companies.",
+    "topic": "money"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -1.1471
+    }
+   }
+  },
+  "doc_a31605d972": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.0050461,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_efaf21f14a",
+      "source_object_id": "obj_efaf21f14a"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_a31605d972",
+    "note_id": "n02",
+    "root_object_id": "obj_efaf21f14a",
+    "source_object_id": "obj_efaf21f14a",
+    "text": "Our cat knocks every glass off the table at night.",
+    "topic": "pets"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": 0.6882
+    }
+   }
+  },
+  "doc_bab90e7ee3": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005167,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_dd64a4af9a",
+      "source_object_id": "obj_dd64a4af9a"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_bab90e7ee3",
+    "note_id": "n08",
+    "root_object_id": "obj_dd64a4af9a",
+    "source_object_id": "obj_dd64a4af9a",
+    "text": "Pack a light rain jacket for a week in Scotland.",
+    "topic": "travel"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -0.2182
+    }
+   }
+  },
+  "doc_dfa48f31c5": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005219,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_c89dfd6d03",
+      "source_object_id": "obj_c89dfd6d03"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_dfa48f31c5",
+    "note_id": "n11",
+    "root_object_id": "obj_c89dfd6d03",
+    "source_object_id": "obj_c89dfd6d03",
+    "text": "Pay the card in full each month to avoid interest.",
+    "topic": "money"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -1.1471
+    }
+   }
+  },
+  "doc_fdc0f2d796": {
+   "payload": {
+    "_internal": {
+     "collection_name": "notes_e5",
+     "created_at": 1796357345.005064,
+     "embedder": "hash",
+     "lineage": {
+      "root_object_id": "obj_7ceab9020f",
+      "source_object_id": "obj_7ceab9020f"
+     }
+    },
+    "collection_id": "col_7a926e3586",
+    "document_id": "doc_fdc0f2d796",
+    "note_id": "n03",
+    "root_object_id": "obj_7ceab9020f",
+    "source_object_id": "obj_7ceab9020f",
+    "text": "Fresh food gave our old retriever his energy back.",
+    "topic": "pets"
+   },
+   "vectors": {
+    "multilingual_e5_large_instruct_v1": {
+     "kind": "dense",
+     "shape": [
+      256
+     ],
+     "sum": -0.2425
+    }
+   }
+  },
+  "obj_1264db22d7": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "First box is fifty percent off with free delivery.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "First box is fifty percent off with free delivery.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357345.000232,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n10",
+    "object_id": "obj_1264db22d7",
+    "topic": "money"
+   },
+   "vectors": {}
+  },
+  "obj_565260ecc5": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "An index fund spreads your savings across many companies.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "An index fund spreads your savings across many companies.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357345.002044,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n12",
+    "object_id": "obj_565260ecc5",
+    "topic": "money"
+   },
+   "vectors": {}
+  },
+  "obj_7ceab9020f": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Fresh food gave our old retriever his energy back.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Fresh food gave our old retriever his energy back.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.993932,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n03",
+    "object_id": "obj_7ceab9020f",
+    "topic": "pets"
+   },
+   "vectors": {}
+  },
+  "obj_a25d0b7752": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "The dog sleeps all afternoon on the warm kitchen floor.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "The dog sleeps all afternoon on the warm kitchen floor.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.991416,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n01",
+    "object_id": "obj_a25d0b7752",
+    "topic": "pets"
+   },
+   "vectors": {}
+  },
+  "obj_adcd9af34d": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "A ripe avocado gives a little when you press it.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "A ripe avocado gives a little when you press it.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.9967449,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n06",
+    "object_id": "obj_adcd9af34d",
+    "topic": "food"
+   },
+   "vectors": {}
+  },
+  "obj_c72315bb5e": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Book mountain huts in the Dolomites months ahead.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Book mountain huts in the Dolomites months ahead.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.999211,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n09",
+    "object_id": "obj_c72315bb5e",
+    "topic": "travel"
+   },
+   "vectors": {}
+  },
+  "obj_c89dfd6d03": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Pay the card in full each month to avoid interest.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Pay the card in full each month to avoid interest.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357345.001193,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n11",
+    "object_id": "obj_c89dfd6d03",
+    "topic": "money"
+   },
+   "vectors": {}
+  },
+  "obj_dd64a4af9a": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Pack a light rain jacket for a week in Scotland.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Pack a light rain jacket for a week in Scotland.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.998445,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n08",
+    "object_id": "obj_dd64a4af9a",
+    "topic": "travel"
+   },
+   "vectors": {}
+  },
+  "obj_ea4cca3ce3": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Slow-roasted tomatoes with garlic make a quick pasta sauce.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Slow-roasted tomatoes with garlic make a quick pasta sauce.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.994829,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n04",
+    "object_id": "obj_ea4cca3ce3",
+    "topic": "food"
+   },
+   "vectors": {}
+  },
+  "obj_efaf21f14a": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Our cat knocks every glass off the table at night.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Our cat knocks every glass off the table at night.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.9929972,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n02",
+    "object_id": "obj_efaf21f14a",
+    "topic": "pets"
+   },
+   "vectors": {}
+  },
+  "obj_f21c927ef7": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "Sourdough needs a lively starter and a long cold proof.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "Sourdough needs a lively starter and a long cold proof.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.9958231,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n05",
+    "object_id": "obj_f21c927ef7",
+    "topic": "food"
+   },
+   "vectors": {}
+  },
+  "obj_fc5f5ef29b": {
+   "payload": {
+    "_internal": {
+     "collection_id": "mvs_bucket_bkt_59aef1f66e"
+    },
+    "blobs": [
+     {
+      "data": "The night train from Vienna reaches Venice by breakfast.",
+      "property": "body",
+      "type": "text"
+     }
+    ],
+    "body": "The night train from Vienna reaches Venice by breakfast.",
+    "bucket_id": "bkt_59aef1f66e",
+    "created_at": 1796357344.997622,
+    "edges": [],
+    "metadata": {},
+    "note_id": "n07",
+    "object_id": "obj_fc5f5ef29b",
+    "topic": "travel"
+   },
+   "vectors": {}
+  }
+ },
+ "generation": true,
+ "namespace": "ns_b8ff7ad89b",
+ "wal_ops": 24,
+ "wal_setsum": "bf222239ed38d0877cefc29b037c48a2618d4a019a309f0a0d1a08d6d00510c2"
+}

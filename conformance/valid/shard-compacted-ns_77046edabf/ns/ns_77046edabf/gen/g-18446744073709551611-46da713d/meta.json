@@ -1,0 +1,1008 @@
+{
+  "format": 1,
+  "namespace": "ns_77046edabf",
+  "gen_id": "g-18446744073709551611-46da713d",
+  "frontier": 4,
+  "prev": null,
+  "fields": {
+    "a": {
+      "ordinal": 0,
+      "dim": 256,
+      "metric": 0,
+      "tags": {
+        "attr": "sq4",
+        "centroids": "i8",
+        "cluster_size": "400",
+        "codes": "rabitq1",
+        "layout": "range_read",
+        "layout_version": "1",
+        "rerank": "f16"
+      },
+      "head": {
+        "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/head.bin",
+        "size": 2262,
+        "xxh3": 9556382338895165238
+      },
+      "objects": 5,
+      "clusters": 5,
+      "rows": 295
+    },
+    "b": {
+      "ordinal": 1,
+      "dim": 8,
+      "metric": 0,
+      "tags": {
+        "attr": "sq4",
+        "centroids": "i8",
+        "cluster_size": "400",
+        "codes": "rabitq1",
+        "layout": "range_read",
+        "layout_version": "1",
+        "rerank": "f16"
+      },
+      "head": {
+        "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/head.bin",
+        "size": 1022,
+        "xxh3": 10866916414257732872
+      },
+      "objects": 5,
+      "clusters": 5,
+      "rows": 294
+    }
+  },
+  "payload_runs": [
+    {
+      "kind": "payload",
+      "level": 0,
+      "frontier": 4,
+      "obj": {
+        "key": "ns/ns_77046edabf/blobs/pay/0-g-18446744073709551611-46da713d.pst",
+        "size": 35635,
+        "xxh3": 1655877070617917805
+      },
+      "footer": {
+        "key": "ns/ns_77046edabf/blobs/pay/0-g-18446744073709551611-46da713d.pst",
+        "off": 35503,
+        "len": 112,
+        "xxh3": 8902643182898715635
+      },
+      "pages": 3,
+      "rows": 303,
+      "first_id": "d0",
+      "last_id": "gd2"
+    }
+  ],
+  "id_runs": [
+    {
+      "kind": "ids",
+      "level": 0,
+      "frontier": 4,
+      "obj": {
+        "key": "ns/ns_77046edabf/blobs/ids/0-g-18446744073709551611-46da713d.idx",
+        "size": 12199,
+        "xxh3": 10738774534340984212
+      },
+      "footer": {
+        "key": "ns/ns_77046edabf/blobs/ids/0-g-18446744073709551611-46da713d.idx",
+        "off": 12126,
+        "len": 53,
+        "xxh3": 3609637852657860383
+      },
+      "pages": 1,
+      "rows": 303,
+      "first_id": "d0",
+      "last_id": "gd2"
+    }
+  ],
+  "postings": {
+    ".datetime.document_id": {
+      "parts": {
+        "a": {
+          "kind": "datetime",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+            "size": 4105,
+            "xxh3": 9598016241354909691
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+            "off": 4040,
+            "len": 45,
+            "xxh3": 7400738157907678431
+          },
+          "values": 295
+        },
+        "b": {
+          "kind": "datetime",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+            "size": 4093,
+            "xxh3": 16643015715756362312
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+            "off": 4028,
+            "len": 45,
+            "xxh3": 7737994038773245690
+          },
+          "values": 294
+        }
+      }
+    },
+    ".datetime.title": {
+      "parts": {
+        "a": {
+          "kind": "datetime",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+            "size": 127654,
+            "xxh3": 6419685993300205046
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+            "off": 120998,
+            "len": 6636,
+            "xxh3": 12257827503039090624
+          },
+          "values": 295
+        },
+        "b": {
+          "kind": "datetime",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+            "size": 127244,
+            "xxh3": 5888608482680533102
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+            "off": 120588,
+            "len": 6636,
+            "xxh3": 3887159366797276230
+          },
+          "values": 294
+        }
+      }
+    },
+    ".presence._internal": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence._internal.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 0,
+            "bool": 0,
+            "object": 295,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence._internal.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 0,
+            "bool": 0,
+            "object": 294,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.collection_name": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence._internal.collection_name.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 295,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence._internal.collection_name.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 294,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.collection_id": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence.collection_id.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 295,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence.collection_id.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 294,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.document_id": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence.document_id.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 295,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence.document_id.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 294,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.n": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence.n.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 295,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence.n.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 294,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.title": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.presence.title.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 295,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.presence.title.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 294,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".rows": {
+      "parts": {
+        "a": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.rows.dir",
+            "size": 54,
+            "xxh3": 12832007432515027180
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.rows-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.rows-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1,
+          "complete": true
+        },
+        "b": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.rows.dir",
+            "size": 54,
+            "xxh3": 2120023587143540665
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.rows-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.rows-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1,
+          "complete": true
+        }
+      }
+    },
+    ".tokens.collection_id": {
+      "parts": {
+        "a": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/.tokens.collection_id.dir",
+            "size": 101,
+            "xxh3": 10483543224234844248
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 4824,
+            "xxh3": 6283907790256455870
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 4752,
+            "len": 52,
+            "xxh3": 12296032931933519062
+          },
+          "values": 2
+        },
+        "b": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/.tokens.collection_id.dir",
+            "size": 101,
+            "xxh3": 12501324089548512280
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 4808,
+            "xxh3": 9474166756536976280
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 4736,
+            "len": 52,
+            "xxh3": 13138448202253098672
+          },
+          "values": 2
+        }
+      }
+    },
+    "_internal.collection_name": {
+      "parts": {
+        "a": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/_internal.collection_name.dir",
+            "size": 58,
+            "xxh3": 18441692644811081762
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1
+        },
+        "b": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/_internal.collection_name.dir",
+            "size": 58,
+            "xxh3": 10129406697828974420
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1
+        }
+      }
+    },
+    "collection_id": {
+      "parts": {
+        "a": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/collection_id.dir",
+            "size": 68,
+            "xxh3": 9317885540331791172
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 2432,
+            "xxh3": 17418973981736960620
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 2384,
+            "len": 28,
+            "xxh3": 9467380922982228088
+          },
+          "values": 1
+        },
+        "b": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/collection_id.dir",
+            "size": 68,
+            "xxh3": 13379984889682413845
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/collection_id-g-18446744073709551611-46da713d.bin",
+            "size": 2424,
+            "xxh3": 13976892467491204773
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/collection_id-g-18446744073709551611-46da713d.bin",
+            "off": 2376,
+            "len": 28,
+            "xxh3": 5574512772292365093
+          },
+          "values": 1
+        }
+      }
+    },
+    "document_id": {
+      "parts": {
+        "a": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/a/attr/document_id.dir",
+            "size": 11120,
+            "xxh3": 18412555450185491887
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/document_id-g-18446744073709551611-46da713d.bin",
+            "size": 11840,
+            "xxh3": 17637807588612139483
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/attr/document_id-g-18446744073709551611-46da713d.bin",
+            "off": 4736,
+            "len": 7084,
+            "xxh3": 14103865668146179384
+          },
+          "values": 295
+        },
+        "b": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_77046edabf/gen/g-18446744073709551611-46da713d/rr/b/attr/document_id.dir",
+            "size": 11084,
+            "xxh3": 3467091570024982989
+          },
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/document_id-g-18446744073709551611-46da713d.bin",
+            "size": 11800,
+            "xxh3": 4174635273240959020
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/attr/document_id-g-18446744073709551611-46da713d.bin",
+            "off": 4720,
+            "len": 7060,
+            "xxh3": 13642854467994961690
+          },
+          "values": 294
+        }
+      }
+    },
+    "n": {
+      "parts": {
+        "a": {
+          "kind": "numeric",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/num/n-g-18446744073709551611-46da713d.bin",
+            "size": 4896,
+            "xxh3": 2544938510830196673
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/a/num/n-g-18446744073709551611-46da713d.bin",
+            "off": 4740,
+            "len": 136,
+            "xxh3": 13927686729855100956
+          },
+          "values": 295
+        },
+        "b": {
+          "kind": "numeric",
+          "body": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/num/n-g-18446744073709551611-46da713d.bin",
+            "size": 4880,
+            "xxh3": 11205454381100889361
+          },
+          "footer": {
+            "key": "ns/ns_77046edabf/blobs/rr/b/num/n-g-18446744073709551611-46da713d.bin",
+            "off": 4724,
+            "len": 136,
+            "xxh3": 9559009911222452053
+          },
+          "values": 294
+        }
+      }
+    }
+  },
+  "bm25": {},
+  "blobs": [
+    [
+      "ns/ns_77046edabf/blobs/ids/0-g-18446744073709551611-46da713d.idx",
+      12199,
+      10738774534340984212
+    ],
+    [
+      "ns/ns_77046edabf/blobs/pay/0-g-18446744073709551611-46da713d.pst",
+      35635,
+      1655877070617917805
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/000000-g-18446744073709551611-46da713d.blk",
+      42677,
+      17821750680205277472
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/000001-g-18446744073709551611-46da713d.blk",
+      38493,
+      15618714873570763104
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/000002-g-18446744073709551611-46da713d.blk",
+      44070,
+      16758196003469915189
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/000003-g-18446744073709551611-46da713d.blk",
+      46858,
+      5925465537153499552
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/000004-g-18446744073709551611-46da713d.blk",
+      34302,
+      15493473768075637874
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+      4105,
+      9598016241354909691
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+      127654,
+      6419685993300205046
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.rows-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+      4824,
+      6283907790256455870
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/collection_id-g-18446744073709551611-46da713d.bin",
+      2432,
+      17418973981736960620
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/attr/document_id-g-18446744073709551611-46da713d.bin",
+      11840,
+      17637807588612139483
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/a/num/n-g-18446744073709551611-46da713d.bin",
+      4896,
+      2544938510830196673
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/000000-g-18446744073709551611-46da713d.blk",
+      2641,
+      1560797098295810430
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/000001-g-18446744073709551611-46da713d.blk",
+      2920,
+      8470634610992256153
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/000002-g-18446744073709551611-46da713d.blk",
+      3061,
+      13494812156225881758
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/000003-g-18446744073709551611-46da713d.blk",
+      2864,
+      5380224382807504189
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/000004-g-18446744073709551611-46da713d.blk",
+      2824,
+      9682535777520088189
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.document_id-g-18446744073709551611-46da713d.bin",
+      4093,
+      16643015715756362312
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.datetime.title-g-18446744073709551611-46da713d.bin",
+      127244,
+      5888608482680533102
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence._internal.collection_name-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence.collection_id-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence.document_id-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence.n-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.presence.title-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.rows-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/.tokens.collection_id-g-18446744073709551611-46da713d.bin",
+      4808,
+      9474166756536976280
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/_internal.collection_name-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/collection_id-g-18446744073709551611-46da713d.bin",
+      2424,
+      13976892467491204773
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/attr/document_id-g-18446744073709551611-46da713d.bin",
+      11800,
+      4174635273240959020
+    ],
+    [
+      "ns/ns_77046edabf/blobs/rr/b/num/n-g-18446744073709551611-46da713d.bin",
+      4880,
+      11205454381100889361
+    ]
+  ],
+  "counts": {
+    "rows": 295,
+    "per_field": {
+      "a": 295,
+      "b": 294
+    }
+  },
+  "wal_setsum": "397381a4a2c388d6b67dca1f9e9657c6bc45dff5202fd1ad83f774bb816f0819",
+  "wal_ops": 314,
+  "postings_config": 13516657832981177295
+}

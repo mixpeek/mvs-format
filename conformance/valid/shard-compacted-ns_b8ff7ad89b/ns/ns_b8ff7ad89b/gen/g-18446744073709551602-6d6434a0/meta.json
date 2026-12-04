@@ -1,0 +1,1241 @@
+{
+  "format": 1,
+  "namespace": "ns_b8ff7ad89b",
+  "gen_id": "g-18446744073709551602-6d6434a0",
+  "frontier": 13,
+  "prev": null,
+  "fields": {
+    "multilingual_e5_large_instruct_v1": {
+      "ordinal": 0,
+      "dim": 256,
+      "metric": 0,
+      "tags": {
+        "attr": "sq4",
+        "centroids": "i8",
+        "cluster_size": "400",
+        "codes": "rabitq1",
+        "layout": "range_read",
+        "layout_version": "1",
+        "rerank": "f16"
+      },
+      "head": {
+        "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/head.bin",
+        "size": 618,
+        "xxh3": 14291668125668708744
+      },
+      "objects": 1,
+      "clusters": 1,
+      "rows": 12
+    }
+  },
+  "payload_runs": [
+    {
+      "kind": "payload",
+      "level": 0,
+      "frontier": 13,
+      "obj": {
+        "key": "ns/ns_b8ff7ad89b/blobs/pay/0-g-18446744073709551602-6d6434a0.pst",
+        "size": 6612,
+        "xxh3": 9057580464874062668
+      },
+      "footer": {
+        "key": "ns/ns_b8ff7ad89b/blobs/pay/0-g-18446744073709551602-6d6434a0.pst",
+        "off": 6516,
+        "len": 76,
+        "xxh3": 6988900658935759970
+      },
+      "pages": 1,
+      "rows": 24,
+      "first_id": "doc_18f62d1a27",
+      "last_id": "obj_fc5f5ef29b"
+    }
+  ],
+  "id_runs": [
+    {
+      "kind": "ids",
+      "level": 0,
+      "frontier": 13,
+      "obj": {
+        "key": "ns/ns_b8ff7ad89b/blobs/ids/0-g-18446744073709551602-6d6434a0.idx",
+        "size": 908,
+        "xxh3": 12692892580367011084
+      },
+      "footer": {
+        "key": "ns/ns_b8ff7ad89b/blobs/ids/0-g-18446744073709551602-6d6434a0.idx",
+        "off": 812,
+        "len": 76,
+        "xxh3": 13747581211066391742
+      },
+      "pages": 1,
+      "rows": 24,
+      "first_id": "doc_18f62d1a27",
+      "last_id": "obj_fc5f5ef29b"
+    }
+  ],
+  "postings": {
+    ".presence._internal": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 0,
+            "bool": 0,
+            "object": 12,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.collection_name": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.collection_name.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.created_at": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.created_at.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.created_at-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.created_at-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 12,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.embedder": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.embedder.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.embedder-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.embedder-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.lineage": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 0,
+            "number": 0,
+            "bool": 0,
+            "object": 12,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.lineage.root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.root_object_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence._internal.lineage.source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.source_object_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.collection_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.collection_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.collection_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.collection_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.document_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.document_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.document_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.document_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.note_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.note_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.note_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.note_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.root_object_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.source_object_id.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.text": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.text.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.text-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.text-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".presence.topic": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.presence.topic.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.topic-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.topic-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "census": {
+            "null": 0,
+            "string": 12,
+            "number": 0,
+            "bool": 0,
+            "object": 0,
+            "array": 0,
+            "array_nonstring": 0
+          }
+        }
+      }
+    },
+    ".rows": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "presence",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.rows.dir",
+            "size": 54,
+            "xxh3": 11140195178035230458
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.rows-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.rows-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1,
+          "complete": true
+        }
+      }
+    },
+    ".tokens._internal.collection_name": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.collection_name.dir",
+            "size": 94,
+            "xxh3": 441731493104451158
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "size": 296,
+            "xxh3": 5767819759511500763
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "off": 224,
+            "len": 52,
+            "xxh3": 10444869748367071253
+          },
+          "values": 2
+        }
+      }
+    },
+    ".tokens._internal.lineage.root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.root_object_id.dir",
+            "size": 585,
+            "xxh3": 2144395974490526020
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 648,
+            "xxh3": 2334511698193998264
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 312,
+            "len": 316,
+            "xxh3": 11093093152838799789
+          },
+          "values": 13
+        }
+      }
+    },
+    ".tokens._internal.lineage.source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.source_object_id.dir",
+            "size": 585,
+            "xxh3": 2144395974490526020
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 648,
+            "xxh3": 2334511698193998264
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 312,
+            "len": 316,
+            "xxh3": 11093093152838799789
+          },
+          "values": 13
+        }
+      }
+    },
+    ".tokens.collection_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens.collection_id.dir",
+            "size": 101,
+            "xxh3": 8435463635946894343
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.collection_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 296,
+            "xxh3": 5767819759511500763
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.collection_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 224,
+            "len": 52,
+            "xxh3": 10444869748367071253
+          },
+          "values": 2
+        }
+      }
+    },
+    ".tokens.document_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens.document_id.dir",
+            "size": 583,
+            "xxh3": 791734670632671190
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.document_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 648,
+            "xxh3": 8237539571214740335
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.document_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 312,
+            "len": 316,
+            "xxh3": 796411159983716670
+          },
+          "values": 13
+        }
+      }
+    },
+    ".tokens.root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens.root_object_id.dir",
+            "size": 585,
+            "xxh3": 2144395974490526020
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 648,
+            "xxh3": 2334511698193998264
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 312,
+            "len": 316,
+            "xxh3": 11093093152838799789
+          },
+          "values": 13
+        }
+      }
+    },
+    ".tokens.source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens.source_object_id.dir",
+            "size": 585,
+            "xxh3": 2144395974490526020
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 648,
+            "xxh3": 2334511698193998264
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 312,
+            "len": 316,
+            "xxh3": 11093093152838799789
+          },
+          "values": 13
+        }
+      }
+    },
+    ".tokens.text": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "tokens",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/.tokens.text.dir",
+            "size": 2915,
+            "xxh3": 1577211715155892194
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.text-g-18446744073709551602-6d6434a0.bin",
+            "size": 3016,
+            "xxh3": 5563164217057283805
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.text-g-18446744073709551602-6d6434a0.bin",
+            "off": 1216,
+            "len": 1780,
+            "xxh3": 2120736616747546800
+          },
+          "values": 74
+        }
+      }
+    },
+    "_internal.collection_name": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/_internal.collection_name.dir",
+            "size": 62,
+            "xxh3": 16293776517425124760
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1
+        }
+      }
+    },
+    "_internal.created_at": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "numeric",
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/num/_internal.created_at-g-18446744073709551602-6d6434a0.bin",
+            "size": 304,
+            "xxh3": 5949634807756336735
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/num/_internal.created_at-g-18446744073709551602-6d6434a0.bin",
+            "off": 212,
+            "len": 72,
+            "xxh3": 15444604234001888714
+          },
+          "values": 12
+        }
+      }
+    },
+    "_internal.embedder": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/_internal.embedder.dir",
+            "size": 58,
+            "xxh3": 8045670735225446952
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.embedder-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.embedder-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1
+        }
+      }
+    },
+    "_internal.lineage.root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.root_object_id.dir",
+            "size": 596,
+            "xxh3": 10511987303595190145
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 11373614916077336268
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 5757922926025897483
+          },
+          "values": 12
+        }
+      }
+    },
+    "_internal.lineage.source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.source_object_id.dir",
+            "size": 596,
+            "xxh3": 10511987303595190145
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 11373614916077336268
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 5757922926025897483
+          },
+          "values": 12
+        }
+      }
+    },
+    "collection_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/collection_id.dir",
+            "size": 68,
+            "xxh3": 14735390353030815994
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/collection_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 168,
+            "xxh3": 11774270238494524638
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/collection_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 120,
+            "len": 28,
+            "xxh3": 8917672341474270099
+          },
+          "values": 1
+        }
+      }
+    },
+    "document_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/document_id.dir",
+            "size": 596,
+            "xxh3": 11069135434903750516
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/document_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 13068499348590538907
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/document_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 267931500210903649
+          },
+          "values": 12
+        }
+      }
+    },
+    "note_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/note_id.dir",
+            "size": 464,
+            "xxh3": 9966682891737431019
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/note_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 17803800646090322677
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/note_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 9690176972338134279
+          },
+          "values": 12
+        }
+      }
+    },
+    "root_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/root_object_id.dir",
+            "size": 596,
+            "xxh3": 10511987303595190145
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 11373614916077336268
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/root_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 5757922926025897483
+          },
+          "values": 12
+        }
+      }
+    },
+    "source_object_id": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/source_object_id.dir",
+            "size": 596,
+            "xxh3": 10511987303595190145
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 11373614916077336268
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/source_object_id-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 5757922926025897483
+          },
+          "values": 12
+        }
+      }
+    },
+    "text": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/text.dir",
+            "size": 1055,
+            "xxh3": 8394808608971532872
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/text-g-18446744073709551602-6d6434a0.bin",
+            "size": 520,
+            "xxh3": 4087369280070858767
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/text-g-18446744073709551602-6d6434a0.bin",
+            "off": 208,
+            "len": 292,
+            "xxh3": 7525392215943785895
+          },
+          "values": 12
+        }
+      }
+    },
+    "topic": {
+      "parts": {
+        "multilingual_e5_large_instruct_v1": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_b8ff7ad89b/gen/g-18446744073709551602-6d6434a0/rr/multilingual_e5_large_instruct_v1/attr/topic.dir",
+            "size": 175,
+            "xxh3": 2080471502753864314
+          },
+          "body": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/topic-g-18446744073709551602-6d6434a0.bin",
+            "size": 264,
+            "xxh3": 16438141525574156937
+          },
+          "footer": {
+            "key": "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/topic-g-18446744073709551602-6d6434a0.bin",
+            "off": 144,
+            "len": 100,
+            "xxh3": 11649971446579645614
+          },
+          "values": 4
+        }
+      }
+    }
+  },
+  "bm25": {},
+  "blobs": [
+    [
+      "ns/ns_b8ff7ad89b/blobs/ids/0-g-18446744073709551602-6d6434a0.idx",
+      908,
+      12692892580367011084
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/pay/0-g-18446744073709551602-6d6434a0.pst",
+      6612,
+      9057580464874062668
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/000000-g-18446744073709551602-6d6434a0.blk",
+      8736,
+      10099266060539147017
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.created_at-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.embedder-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.collection_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.document_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.note_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.root_object_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.source_object_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.text-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.presence.topic-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.rows-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+      296,
+      5767819759511500763
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+      648,
+      2334511698193998264
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens._internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+      648,
+      2334511698193998264
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.collection_id-g-18446744073709551602-6d6434a0.bin",
+      296,
+      5767819759511500763
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.document_id-g-18446744073709551602-6d6434a0.bin",
+      648,
+      8237539571214740335
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.root_object_id-g-18446744073709551602-6d6434a0.bin",
+      648,
+      2334511698193998264
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.source_object_id-g-18446744073709551602-6d6434a0.bin",
+      648,
+      2334511698193998264
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/.tokens.text-g-18446744073709551602-6d6434a0.bin",
+      3016,
+      5563164217057283805
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.collection_name-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.embedder-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.root_object_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      11373614916077336268
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/_internal.lineage.source_object_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      11373614916077336268
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/collection_id-g-18446744073709551602-6d6434a0.bin",
+      168,
+      11774270238494524638
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/document_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      13068499348590538907
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/note_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      17803800646090322677
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/root_object_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      11373614916077336268
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/source_object_id-g-18446744073709551602-6d6434a0.bin",
+      520,
+      11373614916077336268
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/text-g-18446744073709551602-6d6434a0.bin",
+      520,
+      4087369280070858767
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/attr/topic-g-18446744073709551602-6d6434a0.bin",
+      264,
+      16438141525574156937
+    ],
+    [
+      "ns/ns_b8ff7ad89b/blobs/rr/multilingual_e5_large_instruct_v1/num/_internal.created_at-g-18446744073709551602-6d6434a0.bin",
+      304,
+      5949634807756336735
+    ]
+  ],
+  "counts": {
+    "rows": 24,
+    "per_field": {
+      "multilingual_e5_large_instruct_v1": 12
+    }
+  },
+  "wal_setsum": "bf222239ed38d0877cefc29b037c48a2618d4a019a309f0a0d1a08d6d00510c2",
+  "wal_ops": 24,
+  "postings_config": 13516657832981177295
+}

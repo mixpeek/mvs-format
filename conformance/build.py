@@ -97,7 +97,7 @@ def main() -> None:
     # valid: minipeek namespaces compacted by the MVS shard's own compactor (a chain, a generation, its blobs)
     src = HERE / "compacted"
     if src.is_dir():
-        for top in sorted(src.iterdir()):
+        for top in sorted(x for x in src.iterdir() if x.is_dir()):
             nsdir = top / "ns" / top.name
             v = HERE / "valid" / f"shard-compacted-{top.name}"
             shutil.copytree(nsdir, v / "ns" / top.name)
