@@ -7,10 +7,9 @@
     docs = ns.documents()                         # {id: {"payload": {...}, "vectors": {...}}} at the head
     old = ns.documents(at=3)                      # as of commit 3
 
-A namespace is its current generation plus the WAL commits past that generation's frontier (spec A.1, A.4.5). This
-package reads namespaces that have no generation yet: exists.json and the WAL, which is what a new namespace is, and
-what minipeek and any writer of this package produce. A namespace with a generation (a chain/ entry) is refused with
-UnknownTag until the generation reader lands, never read as if its WAL were the whole namespace.
+A namespace is its current generation plus the WAL commits past that generation's frontier (spec A.1, A.4.5). A
+namespace with no generation yet is its log alone. A compacted one is read from its generation (generation.py:
+meta.json through the chain entry's digest, then the payload runs) and the log above the frontier.
 """
 
 from __future__ import annotations
@@ -94,15 +93,27 @@ class Namespace:
                 s.add_frame(f)
         return s.hex(), s.ops
 
-    def documents(self, at: int | None = None) -> dict[str, dict]:
-        """Every live point at commit `at` (default: the head)."""
-        if self.has_generation():
-            raise MvsError("UnknownTag", f"namespace {self.id} has a compacted generation (chain/); reading one needs "
-                                         "the generation reader, which this package doesn't have yet")
-        if not self.store.exists(self.prefix + "exists.json") and not self.commit_numbers():
+    def documents(self, at: int | None = None, vectors: bool = True) -> dict[str, dict]:
+        """Every live point at commit `at` (default: the head): the current generation's rows, then the commits
+        above its frontier (A.4.5). `vectors=False` skips decoding vectors."""
+        if not self.store.exists(self.prefix + "exists.json") and not self.commit_numbers() and not self.has_generation():
             raise MvsError("NotFound", f"no namespace {self.id}")
-        points: dict[str, dict] = {}
-        for c in self.commits(upto=at):
+        from . import generation
+
+        gen = generation.current(self)
+        if gen is not None and at is not None and at < gen.frontier:
+            # the log below a generation may not hold everything the generation does (a converter's base holds rows
+            # that were never commits), so an older commit is not rebuilt from the log alone
+            raise MvsError("BlockMissing", f"commit {at} is below the current generation's frontier {gen.frontier}")
+        if gen is None:
+            points: dict[str, dict] = {}
+            for c in self.commits(upto=at):
+                for op in c["ops"]:
+                    apply(points, op)
+            return points
+        vecs = gen.vectors() if vectors and gen.has_vectors() else {}
+        points = {pid: {"payload": p, "vectors": dict(vecs.get(pid) or {})} for pid, p in gen.payloads().items()}
+        for c in self.commits(after=gen.frontier, upto=at):
             for op in c["ops"]:
                 apply(points, op)
         return points

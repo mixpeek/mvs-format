@@ -11,7 +11,8 @@ The namespaces every MVS reader must read the same way, and the namespaces every
 
 - **`valid/shard-compacted-*`** have `"generation": true`: their documents are what folding the full log gives, and a
   generation reader must read the same from the generation. Until one exists, `python/` refuses them with
-  UnknownTag, and both readers must still agree on the log's running setsum.
+  UnknownTag, and both readers must still agree on the log's running setsum. (`python/` now reads them through the
+  generation.)
 - **`valid/<case>/`** is a plane root (`ns/<id>/...`). Its `expected.json` gives, after each commit, the number of
   live documents and the sha256 of their sorted ids, then the final documents in full: id, payload, and each
   vector's kind, shape and sum.
@@ -33,6 +34,6 @@ The namespaces every MVS reader must read the same way, and the namespaces every
 
 | reader | valid (5) | invalid refused (8) |
 |---|---|---|
-| `python/` (`mvs`) | 3 read, every document as expected. It refuses the 2 compacted ones (UnknownTag) until the generation reader exists, and agrees with reader/ on their setsum | 8, each with its code |
+| `python/` (`mvs`) | 5, every document as expected. It reads the 2 compacted ones through their generations, with vectors at f16 precision | 8, each with its code |
 | `reader/` (`mvs v2-fsck --strict`) | 5, 0 failures, including I19 over the shard's chain entries | all 8 |
 | the MVS shard's decoder (`v2::write::frame::decode`, one object at a time) | every commit | all 6 single-object cases. It never sees the namespace-level cases (gap, key-mismatch) |

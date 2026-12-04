@@ -35,11 +35,12 @@ def main(argv=None) -> int:
         if a.cmd == "ls":
             for nid in plane.namespaces():
                 ns = plane.namespace(nid)
-                if ns.has_generation():
-                    print(f"{nid}: {ns.head()} commits above a compacted generation (not readable here yet)")
-                    continue
+                from .generation import current
+
+                g = current(ns)
                 ts = tables(ns)
-                print(f"{nid}: {ns.head()} commits; " + ", ".join(f"{k} ({t.num_rows})" for k, t in ts.items()))
+                where = f"a generation at commit {g.frontier}, {ns.head() - g.frontier} commits above it" if g else f"{ns.head()} commits"
+                print(f"{nid}: {where}; " + ", ".join(f"{k} ({t.num_rows})" for k, t in ts.items()))
             return 0
         if a.cmd == "check":
             ids = [a.namespace] if a.namespace else plane.namespaces()

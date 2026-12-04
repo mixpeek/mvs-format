@@ -38,13 +38,21 @@ python -m mvs sql ./plane "SELECT * FROM notes LIMIT 5"
 
 ## What it reads
 
-A namespace is its current generation plus the write-ahead log past the generation's frontier
-([`spec/format-v2.md`](../spec/format-v2.md) A.1). This package reads the log: every commit object, checked
-the way the spec says (magic, version, xxh3-64 digest, frame CRCs, dense numbering, op kinds), and folded into
-documents at any commit you pin. That covers every namespace written by minipeek or by this package's
-writer, and any Mixpeek namespace before its first compaction. A namespace with a compacted generation is refused
-with `UnknownTag` until the generation reader in [`reader/`](../reader) lands. It is never read as if its log were
-all of it.
+Any v2 namespace, compacted or not ([`spec/format-v2.md`](../spec/format-v2.md) A.1). A namespace is its current
+generation plus the write-ahead log past the generation's frontier.
+
+- **The log:** every commit object, checked as the spec says (magic, version, xxh3-64 digest, frame CRCs, dense
+  numbering, op kinds).
+- **The generation** (`mvs/generation.py`):
+  - `meta.json` is read through its chain entry's digest.
+  - Payloads come from the payload runs (`MVS_PST2`).
+  - Vectors come from the id runs (`MVS_IDX1`) and the cluster objects' rerank rows. Each row must carry the id
+    asked for, and its vector comes back as float32 at f16 precision, which is how the generation stores it.
+  - Every object and every page is checked against the digest that names it before it is decoded.
+
+This reader shares no code with the Rust library, so it is a second, independent reader for conformance. Reading a
+commit below the current generation's frontier is refused. A converted namespace's generation can hold rows that
+were never commits, so the log alone can't rebuild an older state.
 
 Collections become Arrow tables as [`spec/sql-tables.md`](../spec/sql-tables.md) defines:
 
@@ -60,10 +68,14 @@ Collections become Arrow tables as [`spec/sql-tables.md`](../spec/sql-tables.md)
   [`../conformance/shard`](../conformance/shard). This package decodes every one to the same ops, and
   re-encodes each uncompressed one to identical bytes.
 - **The conformance corpus.** [`../conformance`](../conformance) holds namespaces from the shard and from
-  minipeek, which must read as their `expected.json` says. It also holds eight broken namespaces, each refused
+  minipeek, including two the shard compacted, which must read as their `expected.json` says. It also holds eight broken namespaces, each refused
   with the error code `cases.json` names. `reader/`, Mixpeek's Rust validator, runs on the same corpus.
 - **The engines.** DuckDB, Polars, pandas, DataFusion, PyArrow datasets, Daft and Hugging Face datasets each answer
   a query in CI. The Spark and torch tests run wherever pyspark (with Java) or torch is installed.
+
+- **Production.** A compacted namespace copied read-only from Mixpeek's production v2 bucket reads end to end: 407
+  documents over a generation and 35 commits, queried in DuckDB. Its log's running setsum equals the one Mixpeek's
+  Rust validator computes.
 
 ## License
 

@@ -38,10 +38,16 @@ def test_valid_namespaces_read_as_expected(case):
     for n, want in ([] if exp.get("generation") else exp["after_each_commit"].items()):
         ids = sorted(ns.documents(at=int(n)))
         assert len(ids) == want["documents"] and hashlib.sha256("\n".join(ids).encode()).hexdigest() == want["ids_sha256"], n
-    if exp.get("generation"):  # compacted by the shard: this reader refuses rather than read the log as everything
-        with pytest.raises(mvs.MvsError) as e:
-            ns.documents()
-        assert e.value.code == "UnknownTag"
+    if exp.get("generation"):  # compacted by the shard: read through its generation (payloads), the same documents
+        got = ns.documents()
+        want = exp["final_documents"]
+        assert set(got) == set(want)
+        for i, p in got.items():
+            assert p["payload"] == want[i]["payload"]
+            d = _doc_digest(p)["vectors"]
+            assert {k: v["shape"] for k, v in d.items()} == {k: v["shape"] for k, v in want[i]["vectors"].items()}
+            for k, v in d.items():  # the generation keeps vectors as f16: sums agree to f16 precision
+                assert abs(v["sum"] - want[i]["vectors"][k]["sum"]) <= 2e-3 * max(1, v["shape"][0]), (i, k)
         return
     final = {pid: _doc_digest(p) for pid, p in ns.documents().items()}
     assert final == exp["final_documents"]

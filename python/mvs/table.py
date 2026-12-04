@@ -196,7 +196,7 @@ def tables(ns: Namespace, at: int | None = None, vectors: bool = False, schemas:
     """Every collection of the namespace as an Arrow table, all read at the same commit."""
     pin = ns.head() if at is None else at
     groups: dict[str, list] = {}
-    for pid, p in ns.documents(at=pin).items():
+    for pid, p in ns.documents(at=pin, vectors=vectors).items():
         name = collection_name(p["payload"]) or "documents"
         if not include_system and is_system(name, p["payload"]):
             continue

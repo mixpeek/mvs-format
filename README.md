@@ -29,9 +29,10 @@ pass the conformance corpus.
 | SQL table mapping | here, 0.1 draft |
 | Reader and validator (`reader/`): v1 in full, v2 commit chain and WAL integrity | here |
 | Python reader and writer (`python/`): the WAL, documents at any commit, Arrow tables per the SQL mapping, exact vector search | here |
-| Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for namespaces before their first compaction |
+| Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for every v2 namespace, compacted or not |
+| Independent generation reader in pure Python (`python/mvs/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
-| v2 generations (payload runs, id runs, vectors) to Arrow, in place, so the connectors read compacted namespaces too | in progress |
+| v2 generations to Arrow in the Rust library, with search over the index (RaBitQ codes, postings) | in progress |
 | DuckDB extension with vector search | planned |
 | The 2.0 changes (Part D) and the evolution rules (Part C) | planned |
 
