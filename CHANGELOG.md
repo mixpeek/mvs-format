@@ -6,6 +6,15 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+## 0.1.0 (2026-12-04)
+
+The first release on PyPI (`pip install mvs-format`).
+
+- The MVS storage format spec, 2.0-draft, and the SQL table mapping.
+- `msf-read`, the standalone Rust reader and validator, with the v1 spec.
+- `mvs`, the pure-Python reader, writer and search, with DuckDB, Polars, pandas, DataFusion and PyArrow
+  connectors.
+
 ### Added
 
 - LangChain vector store, `mvs.langchain.MVSVectorStore`, which passes LangChain's own conformance suite
@@ -29,10 +38,3 @@ Spec versions (2.0-draft) are separate from package versions.
 ### Changed
 
 - The Rust reader refuses an unknown op kind and a commit stored under another commit's key.
-
-## 0.1.0 (not yet released)
-
-- The MVS storage format spec, 2.0-draft, and the SQL table mapping.
-- `msf-read`, the standalone Rust reader and validator, with the v1 spec.
-- `mvs`, the pure-Python reader, writer and search, with DuckDB, Polars, pandas, DataFusion and PyArrow
-  connectors.
