@@ -57,7 +57,8 @@ jobs:
       - run: pip install -e 'python[duckdb,polars,pandas,looker]' lkml 'psycopg[binary]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek'
       - name: pgjdbc, the driver Looker connects with
         run: |
-          curl -sfo "$RUNNER_TEMP/pgjdbc.jar" https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar
+          curl -fsSL --retry 4 --retry-all-errors -A "mvs-format-ci" -o "$RUNNER_TEMP/pgjdbc.jar" \
+            https://repo.maven.apache.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar
           echo "264310fd7b2cd76738787dc0b9f7ea2e3b11adc1  $RUNNER_TEMP/pgjdbc.jar" | sha1sum -c
       - name: minipeek's namespace, live through DuckDB, Polars and pandas and exported to Parquet, equals minipeek's API
         env: {MINIPEEK_EMBEDDINGS: hash}
