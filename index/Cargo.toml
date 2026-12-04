@@ -1,0 +1,39 @@
+[package]
+name = "mvs-index"
+version = "0.1.0"
+edition = "2021"
+description = "Write and search MVS v2 generations (heads, RaBitQ cluster objects, runs, postings) from object storage, with no server."
+license = "Apache-2.0"
+repository = "https://github.com/mixpeek/mvs-format"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+half = "2"
+rand = "0.8.5"
+rand_chacha = "0.3.1"
+rand_core = "0.6.4"
+ndarray = "0.16"
+rayon = "1"
+zstd = "0.13"
+rmp-serde = "1"
+sha2 = "0.10"
+rmpv = "1"
+crc32fast = "1"
+opendal = { version = "0.59.0", features = ["services-s3", "services-fs"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+futures = "0.3"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "mvs-index"
+path = "src/main.rs"
+
+# Same pin as reader/: OpenDAL 0.59.0's published core crate omits the changelog its docs include.
+[patch.crates-io]
+opendal-core = { git = "https://github.com/apache/opendal", rev = "3e190ac6bad5b132d397d46a0650367e22e75026" }

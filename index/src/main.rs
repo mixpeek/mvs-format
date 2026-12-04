@@ -1,0 +1,216 @@
+//! `mvs-index`: build a generation from rows, and search it cold.
+//!
+//! ```text
+//! mvs-index build  --uri <dir|s3://bucket/prefix> --ns <id> --vectors v.npy --payloads p.jsonl
+//!                  [--field e] [--metric cosine|l2|ip] [--keyword label] [--numeric id]
+//! mvs-index search --uri ... --ns <id> --queries q.npy [--k 10] [--budget BYTES] [--rerank N]
+//!                  [--filter '{"op":"eq","field":"label","value":"p1"}'] [--hydrate]
+//! ```
+//!
+//! `p.jsonl` holds one JSON object per row, in the order of `v.npy`'s rows, with the row's id under `"id"`.
+//! `search` prints one JSON object per query: the hits and what the query read.
+
+use std::io::{BufRead, Write};
+
+use anyhow::{bail, ensure, Context, Result};
+use clap::{Parser, Subcommand};
+
+use mvs_index::{gen, search, store::Store, wal};
+
+#[derive(Parser)]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    Build {
+        #[arg(long)]
+        uri: String,
+        #[arg(long)]
+        ns: String,
+        #[arg(long)]
+        vectors: String,
+        #[arg(long)]
+        payloads: String,
+        #[arg(long, default_value = "e")]
+        field: String,
+        #[arg(long, default_value = "cosine")]
+        metric: String,
+        #[arg(long)]
+        keyword: Vec<String>,
+        #[arg(long)]
+        numeric: Vec<String>,
+        #[arg(long, default_value_t = 2048)]
+        partition_rows: usize,
+        /// rabitq1 (sign codes) or rabitq1pr (residual codes, dim a multiple of 64).
+        #[arg(long, default_value = "rabitq1")]
+        codes: String,
+        /// Cluster within each partition, as the MVS compactor does, instead of over every row.
+        #[arg(long)]
+        local: bool,
+        #[arg(long, default_value_t = 20)]
+        iters: usize,
+    },
+    /// Append rows as WAL commits of `batch` rows each, printing each commit's latency and writes.
+    Append {
+        #[arg(long)]
+        uri: String,
+        #[arg(long)]
+        ns: String,
+        #[arg(long)]
+        vectors: String,
+        #[arg(long)]
+        payloads: String,
+        #[arg(long, default_value = "e")]
+        field: String,
+        #[arg(long, default_value_t = 100)]
+        batch: usize,
+    },
+    Search {
+        #[arg(long)]
+        uri: String,
+        #[arg(long)]
+        ns: String,
+        #[arg(long)]
+        queries: String,
+        #[arg(long, default_value = "e")]
+        field: String,
+        #[arg(long, default_value_t = 10)]
+        k: usize,
+        #[arg(long, default_value_t = 0)]
+        budget: u64,
+        #[arg(long, default_value_t = 512)]
+        rerank: usize,
+        #[arg(long)]
+        filter: Option<String>,
+        #[arg(long)]
+        hydrate: bool,
+        #[arg(long, default_value_t = 65536)]
+        gap: u64,
+        #[arg(long, default_value_t = 2)]
+        rerank_gap: u64,
+        /// Resolve the newest version once, then read every query at it (no LIST, no chain entry per query).
+        #[arg(long)]
+        pin: bool,
+        /// Search only these query rows (comma separated); all when absent.
+        #[arg(long)]
+        only: Option<String>,
+    },
+}
+
+/// A 2-d little-endian f32 `.npy`, C order.
+fn read_npy(path: &str) -> Result<(usize, usize, Vec<f32>)> {
+    let b = std::fs::read(path).with_context(|| format!("reading {path}"))?;
+    ensure!(b.len() > 10 && &b[..6] == b"\x93NUMPY", "{path} is not a .npy file");
+    let (hlen, start) = if b[6] == 1 {
+        (u16::from_le_bytes([b[8], b[9]]) as usize, 10)
+    } else {
+        (u32::from_le_bytes([b[8], b[9], b[10], b[11]]) as usize, 12)
+    };
+    let header = std::str::from_utf8(&b[start..start + hlen])?;
+    ensure!(header.contains("'<f4'"), "{path}: only little-endian float32 is read");
+    ensure!(header.contains("'fortran_order': False"), "{path}: only C order is read");
+    let shape = header.split("'shape': (").nth(1).context("shape")?.split(')').next().context("shape")?;
+    let dims: Vec<usize> = shape.split(',').filter(|s| !s.trim().is_empty()).map(|s| s.trim().parse()).collect::<Result<_, _>>()?;
+    ensure!(dims.len() == 2, "{path}: a 2-d array is expected");
+    let data = &b[start + hlen..];
+    ensure!(data.len() == dims[0] * dims[1] * 4, "{path}: {} data bytes for shape {dims:?}", data.len());
+    let v = data.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    Ok((dims[0], dims[1], v))
+}
+
+/// Rows from a `.npy` of vectors and a JSONL of payloads in the same order, each with its id under `"id"`.
+fn read_rows(vectors: &str, payloads: &str) -> Result<Vec<gen::Row>> {
+    let (n, dim, v) = read_npy(vectors)?;
+    let f = std::io::BufReader::new(std::fs::File::open(payloads)?);
+    let mut rows = Vec::with_capacity(n);
+    for (i, line) in f.lines().enumerate() {
+        let mut payload: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&line?)?;
+        let id = match payload.remove("id").with_context(|| format!("row {i} has no id"))? {
+            serde_json::Value::String(s) => s,
+            other => other.to_string(),
+        };
+        ensure!(i < n, "{payloads} has more rows than {vectors}");
+        rows.push(gen::Row { id, vector: v[i * dim..(i + 1) * dim].to_vec(), payload });
+    }
+    ensure!(rows.len() == n, "{payloads} has {} rows, {vectors} {n}", rows.len());
+    Ok(rows)
+}
+
+fn metric(m: &str) -> Result<u32> {
+    use mvs_index::rangeread::format::{METRIC_COSINE, METRIC_IP, METRIC_L2};
+    Ok(match m {
+        "cosine" => METRIC_COSINE,
+        "l2" => METRIC_L2,
+        "ip" => METRIC_IP,
+        _ => bail!("metric {m}: cosine, l2 or ip"),
+    })
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().cmd {
+        Cmd::Append { uri, ns, vectors, payloads, field, batch } => {
+            let rows = read_rows(&vectors, &payloads)?;
+            let store = Store::open(&uri)?;
+            for chunk in rows.chunks(batch.max(1)) {
+                let ops: Vec<wal::Op> = chunk
+                    .iter()
+                    .map(|r| wal::Op::Upsert {
+                        id: r.id.clone(),
+                        vectors: vec![(field.clone(), r.vector.clone())],
+                        payload: r.payload.clone(),
+                    })
+                    .collect();
+                store.reset();
+                let t = std::time::Instant::now();
+                let n = wal::append(&store, &ns, &ops)?;
+                println!(
+                    "{}",
+                    serde_json::json!({"commit": n, "rows": chunk.len(), "seconds": t.elapsed().as_secs_f64(),
+                                       "writes": store.writes(), "reads": store.reads()})
+                );
+            }
+        }
+        Cmd::Build { uri, ns, vectors, payloads, field, metric: m, keyword, numeric, partition_rows, codes, local, iters } => {
+            let rows = read_rows(&vectors, &payloads)?;
+            let store = Store::open(&uri)?;
+            let t = std::time::Instant::now();
+            let codes = mvs_index::rangeread::build::Codes::from_tag(Some(&codes))?;
+            let opts = gen::BuildOpts { field, metric: metric(&m)?, partition_rows, keyword, numeric, codes, global: !local, iters, ..Default::default() };
+            let built = gen::build(&store, &ns, rows, &opts)?;
+            let mut out = serde_json::to_value(&built)?;
+            out["seconds"] = serde_json::json!(t.elapsed().as_secs_f64());
+            out["writes"] = serde_json::to_value(store.writes())?;
+            println!("{out}");
+        }
+        Cmd::Search { uri, ns, queries, field, k, budget, rerank, filter, hydrate, gap, rerank_gap, pin, only } => {
+            let (n, dim, q) = read_npy(&queries)?;
+            let filter: Option<search::Filter> = filter.map(|f| serde_json::from_str(&f)).transpose()?;
+            let rows: Vec<usize> = match only {
+                Some(s) => s.split(',').map(|x| x.trim().parse()).collect::<Result<_, _>>()?,
+                None => (0..n).collect(),
+            };
+            let p = search::Params { k, budget, rerank, hydrate, gap, rerank_gap };
+            let store = Store::open(&uri)?;
+            let version = if pin { Some(search::latest(&store, &ns)?) } else { None };
+            let stdout = std::io::stdout();
+            let mut out = stdout.lock();
+            for i in rows {
+                ensure!(i < n, "query {i} of {n}");
+                let t = std::time::Instant::now();
+                let qv = &q[i * dim..(i + 1) * dim];
+                let a = match &version {
+                    Some(v) => search::search_at(&store, &ns, v, &field, qv, filter.as_ref(), &p)?,
+                    None => search::search(&store, &ns, &field, qv, filter.as_ref(), &p)?,
+                };
+                let mut v = serde_json::to_value(&a)?;
+                v["query"] = serde_json::json!(i);
+                v["seconds"] = serde_json::json!(t.elapsed().as_secs_f64());
+                writeln!(out, "{v}")?;
+            }
+        }
+    }
+    Ok(())
+}

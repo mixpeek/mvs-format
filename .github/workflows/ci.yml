@@ -109,6 +109,22 @@ jobs:
             if [ "$rc" != 1 ]; then echo "::error::$d: v2-fsck exited $rc, want 1"; cat out.txt; bad=1; fi
           done
           exit $bad
+  index:
+    # mvs-index: the kernels' tests, a build and search against brute force, and the Python reader reading back
+    # everything the binary wrote.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: index}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: cargo test --release --locked --manifest-path index/Cargo.toml
+      - run: cargo build --release --locked --manifest-path index/Cargo.toml
+      - run: pip install -e python
+      - run: python index/tests/cross_read.py index/target/release/mvs-index
   lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 20
