@@ -15,12 +15,15 @@
 //!   A digest is `sha256(op-kind byte || payload)` over the op's stored frame;
 //!   the sum is 8 little-endian `u32` lanes of it, lane `i` added modulo the
 //!   `i`-th of the eight largest primes below 2^32;
+//! - every commit object decodes with the checks of spec A.3.3.1 steps 1 to
+//!   10, including a closed op-kind vocabulary (1 to 5) and a header commit
+//!   number equal to the one its key names;
 //! - the WAL has no hole above its oldest retained commit.
 //!
 //! A step whose commits the janitor already deleted is `could_not_measure`,
 //! never a pass. Chain order comes from each entry's own `seq` and every
 //! commit's number from its header, so the check does not depend on how keys
-//! are spelled.
+//! are spelled, beyond each WAL key having to name its own header's number.
 
 use std::collections::BTreeMap;
 
@@ -116,6 +119,16 @@ fn u64_at(b: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(a)
 }
 
+/// The commit number a WAL key names: `wal/<desc(n)>.wal`, where `desc(n)` is
+/// `u64::MAX - n` as exactly 20 decimal digits (spec A.2.4).
+pub fn key_commit(key: &str) -> Option<u64> {
+    let stem = key.rsplit('/').next()?.strip_suffix(".wal")?;
+    if stem.len() != 20 || !stem.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    stem.parse::<u64>().ok().map(|d| u64::MAX - d)
+}
+
 /// One v2 commit object: its number and the setsum of its ops.
 pub fn commit_sum(bytes: &[u8]) -> Result<(u64, Sum)> {
     if bytes.len() < HEADER + FOOTER {
@@ -165,6 +178,9 @@ pub fn commit_sum(bytes: &[u8]) -> Result<(u64, Sum)> {
         let frame = &body[at..at + len];
         if crc32fast::hash(frame) != crc {
             bail!("commit {commit}: frame {i} CRC mismatch");
+        }
+        if !(1..=5).contains(&frame[0]) {
+            bail!("commit {commit}: frame {i} has op kind {}, outside 1 to 5", frame[0]);
         }
         sum.insert_frame(frame[0], &frame[1..]);
         at += len;
@@ -249,6 +265,10 @@ pub async fn check(ds: &Dataset, ns: &str) -> Result<Report> {
     let mut wal: BTreeMap<u64, Sum> = BTreeMap::new();
     for (key, bytes) in objects(ds, &format!("{root}wal/")).await? {
         match commit_sum(&bytes) {
+            Ok((n, _)) if key_commit(&key) != Some(n) => findings.push(match key_commit(&key) {
+                Some(k) => format!("{key}: header says commit {n}, the key names commit {k}"),
+                None => format!("{key}: header says commit {n}; the key is not wal/<desc(n)>.wal"),
+            }),
             Ok((n, s)) => {
                 if wal.insert(n, s).is_some() {
                     findings.push(format!("{key}: a second object claims commit {n}"));
@@ -333,4 +353,68 @@ pub async fn check(ds: &Dataset, ns: &str) -> Result<Report> {
         findings,
         wal_running,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A commit object built from the spec's layout (A.3.3.1), uncompressed.
+    fn object(commit: u64, kinds: &[u8]) -> Vec<u8> {
+        let mut body = Vec::new();
+        for &k in kinds {
+            let frame = [k, 0xc0];
+            body.extend_from_slice(&(frame.len() as u32 | CRC_FLAG).to_le_bytes());
+            body.extend_from_slice(&crc32fast::hash(&frame).to_le_bytes());
+            body.extend_from_slice(&frame);
+        }
+        let mut b = vec![0u8; HEADER];
+        b[..8].copy_from_slice(MAGIC);
+        b[8..10].copy_from_slice(&1u16.to_le_bytes());
+        b[12..20].copy_from_slice(&commit.to_le_bytes());
+        b[52..56].copy_from_slice(&(kinds.len() as u32).to_le_bytes());
+        b[56..64].copy_from_slice(&(body.len() as u64).to_le_bytes());
+        b.extend_from_slice(&body);
+        let d = xxhash_rust::xxh3::xxh3_64(&b);
+        b.extend_from_slice(&d.to_le_bytes());
+        b.extend_from_slice(MAGIC);
+        b
+    }
+
+    #[test]
+    fn every_op_kind_in_the_vocabulary_decodes() {
+        let (n, s) = commit_sum(&object(3, &[1, 2, 3, 4, 5])).unwrap();
+        assert_eq!((n, s.ops), (3, 5));
+    }
+
+    #[test]
+    fn an_op_kind_outside_one_to_five_is_refused() {
+        for k in [0u8, 6, 9] {
+            let e = commit_sum(&object(1, &[1, k])).unwrap_err().to_string();
+            assert!(e.contains("op kind"), "{e}");
+        }
+    }
+
+    #[test]
+    fn a_key_names_its_commit_in_descending_form() {
+        assert_eq!(key_commit("ns/a/wal/18446744073709551614.wal"), Some(1));
+        assert_eq!(key_commit("ns/a/wal/18446744073709551615.wal"), Some(0));
+        assert_eq!(key_commit("ns/a/wal/00000000000000000001.wal"), Some(u64::MAX - 1));
+        assert_eq!(key_commit("ns/a/wal/1.wal"), None);
+        assert_eq!(key_commit("ns/a/wal/18446744073709551614.tmp"), None);
+        assert_eq!(key_commit("ns/a/wal/1844674407370955161x.wal"), None);
+    }
+
+    #[tokio::test]
+    async fn a_commit_under_another_commits_key_is_a_finding() {
+        let dir = tempfile::tempdir().unwrap();
+        let wal = dir.path().join("ns/bad/wal");
+        std::fs::create_dir_all(&wal).unwrap();
+        std::fs::write(dir.path().join("ns/bad/exists.json"), b"{}").unwrap();
+        std::fs::write(wal.join("18446744073709551614.wal"), object(2, &[1])).unwrap();
+        let ds = Dataset::local(dir.path().to_str().unwrap(), "bad", "s0").unwrap();
+        let r = check(&ds, "bad").await.unwrap();
+        assert_eq!(r.wal_commits, 0);
+        assert!(r.findings.iter().any(|f| f.contains("header says commit 2")), "{:?}", r.findings);
+    }
 }

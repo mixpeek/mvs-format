@@ -32,11 +32,10 @@ jobs:
           for d in conformance/valid/*; do
             for n in $(ls "$d/ns"); do reader/target/release/mvs --root "$d" --namespace "$n" v2-fsck --strict; done
           done
-      - name: every invalid namespace fails v2-fsck, except the two known gaps (conformance/README.md)
+      - name: every invalid namespace fails v2-fsck
         run: |
           bad=0
           for d in conformance/invalid/*; do
-            case "$(basename "$d")" in key-mismatch|op-kind) continue ;; esac
             if reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > /dev/null 2>&1; then
               echo "::error::$d passed v2-fsck"; bad=1
             fi

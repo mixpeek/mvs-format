@@ -30,5 +30,5 @@ The namespaces every MVS reader must read the same way, and the namespaces every
 | reader | valid (3) | invalid refused (8) |
 |---|---|---|
 | `python/` (`mvs`) | 3, every document as expected | 8, each with its code |
-| `reader/` (`mvs v2-fsck --strict`) | 3, 0 failures | 6. It accepts **key-mismatch**, which spec A.3.3.1 step 10 requires refusing, and **op-kind**, a check (step 8) its spec section says it skips |
+| `reader/` (`mvs v2-fsck --strict`) | 3, 0 failures | all 8 |
 | the MVS shard's decoder (`v2::write::frame::decode`, one object at a time) | every commit | all 6 single-object cases. It never sees the namespace-level cases (gap, key-mismatch) |

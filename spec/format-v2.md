@@ -483,8 +483,7 @@ namespace's `wal/` decodes the same way; forks use this (section 3.5).
 
 Source: `v2/write/frame.rs:3-22,49-50,61-84,410-483,603-671,695-758`;
 `v2/write/commit_log.rs:1441-1484`; `v2/route/pods.rs:32-39`;
-`server/mvs/msf-read/src/v2.rs:105-176` (the independent reader, same checks
-1 to 9 except 8).
+`reader/src/v2.rs` (the independent reader, all ten checks).
 
 ##### A.3.3.2 Op payloads (msgpack)
 
