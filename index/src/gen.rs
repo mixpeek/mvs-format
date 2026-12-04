@@ -131,21 +131,6 @@ fn partition(vectors: &[f32], dim: usize, parts: usize, cosine: bool) -> Vec<Vec
 const SUB_TARGET: usize = crate::rangeread::build::RR_CLUSTER_TARGET;
 const SAMPLE_PER_SUB: usize = 128;
 
-fn nearest(v: &[f32], cents: &[Vec<f32>], cosine: bool) -> usize {
-    let mut best = (0, f32::NEG_INFINITY);
-    for (j, c) in cents.iter().enumerate() {
-        let s = if cosine {
-            crate::index::simd::dot_product(v, c)
-        } else {
-            -v.iter().zip(c).map(|(a, b)| (a - b) * (a - b)).sum::<f32>()
-        };
-        if s > best.1 {
-            best = (j, s);
-        }
-    }
-    best.0
-}
-
 /// Sub-clusters by k-means over a sample of every row, every row assigned to its nearest, then the sub-clusters
 /// grouped into partitions of about `partition_rows` by k-means over their centroids. One object per partition.
 fn global_layout(
@@ -167,8 +152,7 @@ fn global_layout(
     }
     let (cents, _) = kmeans_iters(&sample, dim, ks, cosine, 0, opts.iters);
     drop(sample);
-    let assign: Vec<usize> =
-        (0..n).into_par_iter().map(|i| nearest(&vectors[i * dim..(i + 1) * dim], &cents, cosine)).collect();
+    let assign = crate::rangeread::build::assign_nearest(vectors, dim, &cents, cosine);
     let mut members: Vec<Vec<usize>> = vec![Vec::new(); cents.len()];
     for (i, &a) in assign.iter().enumerate() {
         members[a].push(i);

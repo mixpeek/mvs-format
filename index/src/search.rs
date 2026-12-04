@@ -322,7 +322,7 @@ pub fn search_at(
                 };
                 match &extra[0] {
                     Some(fb) if fb.len() == ft.len as usize && xxhash_rust::xxh3::xxh3_64(fb) == ft.xxh3 => {
-                        plan = pages_plan(&part.body.key, fb, cond)?;
+                        plan = pages_plan(&part.body.key, fb, cond, fm.rows, pool)?;
                     }
                     _ => late_footer = Some((part.body.key.clone(), ft.clone(), cond)),
                 }
@@ -334,7 +334,7 @@ pub fn search_at(
     if let Some((key, ft, cond)) = late_footer {
         let fb = store.get_ranges(&[(ft.key.clone(), ft.off, ft.len as u64)])?.remove(0);
         ensure!(xxhash_rust::xxh3::xxh3_64(&fb) == ft.xxh3, "numeric footer digest");
-        plan = pages_plan(&key, &fb, cond)?;
+        plan = pages_plan(&key, &fb, cond, fm.rows, pool)?;
     }
 
     // Wave B: the filter's rows (a copy region, a row set or numeric pages) and, when the filter keeps more rows
@@ -353,11 +353,14 @@ pub fn search_at(
     let wants_probe = match &plan {
         Plan::None => true,
         Plan::Set(.., n) | Plan::Pages(.., n) => *n > pool && col_pages.is_none(),
+        Plan::Exclude(..) => true,
         Plan::Empty | Plan::Copy(..) => false,
     };
     match &plan {
         Plan::Copy(key, off, len, _) | Plan::Set(key, off, len, _, _) => wave.push((key.clone(), *off, *len)),
-        Plan::Pages(key, pages, ..) => wave.extend(pages.iter().map(|(_, o, l)| (key.clone(), *o, *l))),
+        Plan::Pages(key, pages, ..) | Plan::Exclude(key, pages, ..) => {
+            wave.extend(pages.iter().map(|(_, o, l)| (key.clone(), *o, *l)))
+        }
         Plan::None | Plan::Empty => {}
     }
     let n_pages = wave.len();
@@ -387,6 +390,8 @@ pub fn search_at(
     let run_footer = if p.hydrate { Some(runs::decode_footer(&rest[0])?) } else { None };
 
     let mut mask: Option<Vec<u64>> = None;
+    // Rows a broad range drops: the probe runs unmasked and leaves these out.
+    let mut excluded: HashSet<u64> = HashSet::new();
     let mut cands: Vec<Cand> = Vec::new();
     let mut probed = 0usize;
     match &plan {
@@ -425,6 +430,15 @@ pub fn search_at(
             set.sort_unstable();
             mask = Some(set);
         }
+        Plan::Exclude(_, _, cond) => {
+            for b in filter_b {
+                for (v, c, r) in postings::decode_numeric_page(b)? {
+                    if !cond.admits(v) {
+                        excluded.insert(postings::ordinal(c, r));
+                    }
+                }
+            }
+        }
         Plan::None => {}
     }
     let is_copy = matches!(plan, Plan::Copy(..)) || col_pages.is_some();
@@ -439,6 +453,9 @@ pub fn search_at(
             let keep: Option<HashSet<u64>> = mask.as_ref().map(|m| m.iter().copied().collect());
             for (&c, b) in specul.iter().zip(codes_b) {
                 scorer.section(&head, c, b, keep.as_ref(), &mut cands)?;
+            }
+            if !excluded.is_empty() {
+                cands.retain(|c| !excluded.contains(&postings::ordinal(c.cluster as u32, c.row as u32)));
             }
             probed = specul.len();
             // Wave C, only for a filter whose rows the speculative clusters cover too thinly: more clusters, best
@@ -531,7 +548,10 @@ pub fn search_at(
             lists: after.lists - before.lists,
             bytes: after.bytes - before.bytes,
         },
-        matched: mask.as_ref().map(|m| m.len()),
+        matched: match &plan {
+            Plan::Exclude(..) => Some((fm.rows as usize).saturating_sub(excluded.len())),
+            _ => mask.as_ref().map(|m| m.len()),
+        },
         probed_clusters: probed,
         candidates: n_cands,
     })
@@ -548,14 +568,26 @@ enum Plan_ {
     /// Numeric pages to read (index, offset, length), the condition they are filtered by, and an upper bound on
     /// the rows.
     Pages(String, Vec<(usize, u64, u64)>, postings::Condition, usize),
+    /// A range keeping most rows: the pages holding the rows it drops, and the condition.
+    Exclude(String, Vec<(usize, u64, u64)>, postings::Condition),
 }
 
-/// The pages of numeric postings (`footer` decoded) that can hold rows meeting `cond`.
-fn pages_plan(key: &str, footer: &[u8], cond: postings::Condition) -> Result<Plan_> {
+/// The pages of numeric postings (`footer` decoded) a range filter reads. A range that keeps most of a field's
+/// `rows` reads the pages holding the rows it drops instead, when those are fewer bytes and every row has a value
+/// (a row without one is in no page, so it could not be dropped).
+fn pages_plan(key: &str, footer: &[u8], cond: postings::Condition, rows: u64, pool: usize) -> Result<Plan_> {
     let foot = postings::decode_numeric_footer(footer)?;
     let pages = foot.pages_for(&cond);
     let bound: usize = pages.iter().map(|&i| foot.pages[i].n as usize).sum();
-    Ok(Plan_::Pages(key.to_string(), pages.iter().map(|&i| (i, foot.pages[i].off, foot.pages[i].len as u64)).collect(), cond, bound))
+    let at = |i: usize| (i, foot.pages[i].off, foot.pages[i].len as u64);
+    let drop: Vec<usize> = (0..foot.pages.len())
+        .filter(|&i| !(cond.admits(foot.pages[i].first) && cond.admits(foot.pages[i].last)))
+        .collect();
+    let bytes = |ps: &[usize]| ps.iter().map(|&i| foot.pages[i].len as u64).sum::<u64>();
+    if foot.entries == rows && bound > pool && bytes(&drop) < bytes(&pages) {
+        return Ok(Plan_::Exclude(key.to_string(), drop.into_iter().map(at).collect(), cond));
+    }
+    Ok(Plan_::Pages(key.to_string(), pages.into_iter().map(at).collect(), cond, bound))
 }
 
 /// A code column's page table: per page `(offset, length, xxh3)` in its body.

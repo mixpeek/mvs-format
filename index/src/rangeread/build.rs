@@ -27,24 +27,45 @@ pub struct BuiltObject {
     pub ids: Vec<Vec<String>>,
 }
 
-fn dot(a: &[f32], b: &[f32]) -> f32 {
-    crate::index::simd::dot_product(a, b)
-}
-
-fn l2sq(a: &[f32], b: &[f32]) -> f32 {
-    a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
-}
-
 /// Spherical k-means for cosine (centroids normalised, assignment by dot),
 /// plain k-means otherwise. Deterministic: seeded from `seed`.
-pub fn kmeans(
-    rows: &[f32],
-    dim: usize,
-    k: usize,
-    cosine: bool,
-    seed: u64,
-) -> (Vec<Vec<f32>>, Vec<usize>) {
+pub fn kmeans(rows: &[f32], dim: usize, k: usize, cosine: bool, seed: u64) -> (Vec<Vec<f32>>, Vec<usize>) {
     kmeans_iters(rows, dim, k, cosine, seed, KMEANS_ITERS)
+}
+
+/// Each row's nearest centroid: the largest dot product for cosine (spherical k-means; the centroids are unit
+/// vectors), the smallest squared distance otherwise. Rows go in blocks through a matrix product with the
+/// centroids, blocks split across cores; ties go to the lower index, as a serial scan would.
+pub fn assign_nearest(rows: &[f32], dim: usize, cents: &[Vec<f32>], cosine: bool) -> Vec<usize> {
+    use rayon::prelude::*;
+    const BLOCK: usize = 1024;
+    let k = cents.len();
+    if k == 0 {
+        return vec![0; rows.len() / dim];
+    }
+    let c = ndarray::Array2::from_shape_fn((dim, k), |(d, j)| cents[j][d]);
+    let half_norms: Vec<f32> = cents.iter().map(|v| 0.5 * v.iter().map(|x| x * x).sum::<f32>()).collect();
+    rows.par_chunks(BLOCK * dim)
+        .flat_map_iter(|block| {
+            let m = block.len() / dim;
+            let x = ndarray::ArrayView2::from_shape((m, dim), block).expect("rows are dim wide");
+            let s = x.dot(&c);
+            (0..m)
+                .map(|i| {
+                    let r = s.row(i);
+                    let mut best = (0usize, f32::NEG_INFINITY);
+                    for j in 0..k {
+                        // argmin |x - c|^2 = argmax (x.c - |c|^2 / 2)
+                        let v = if cosine { r[j] } else { r[j] - half_norms[j] };
+                        if v > best.1 {
+                            best = (j, v);
+                        }
+                    }
+                    best.0
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// [`kmeans`] with at most `iters` update rounds.
@@ -78,27 +99,9 @@ pub fn kmeans_iters(
     if cosine {
         cents.iter_mut().for_each(normalise);
     }
-    let nearest = |r: &[f32], cents: &[Vec<f32>]| -> usize {
-        (0..cents.len())
-            .map(|j| {
-                let s = if cosine {
-                    dot(r, &cents[j])
-                } else {
-                    -l2sq(r, &cents[j])
-                };
-                (j, s)
-            })
-            .max_by(|x, y| x.1.total_cmp(&y.1))
-            .map(|(j, _)| j)
-            .unwrap_or(0)
-    };
-    // The assignment is the cost (rows x centroids x dim a pass); rayon
-    // splits it across cores and returns the same vector a serial pass would.
-    use rayon::prelude::*;
-    let mut assign: Vec<usize> = (0..n)
-        .into_par_iter()
-        .map(|i| nearest(row(i), &cents))
-        .collect();
+    // The assignment is the cost (rows x centroids x dim a pass); it runs as
+    // blocked matrix products split across cores ([`assign_nearest`]).
+    let mut assign: Vec<usize> = assign_nearest(rows, dim, &cents, cosine);
     for _ in 0..iters {
         let mut sums = vec![vec![0.0f32; dim]; k];
         let mut counts = vec![0usize; k];
@@ -124,10 +127,7 @@ pub fn kmeans_iters(
         // be published, so every row sits in the cluster whose centroid is
         // nearest it: a query equal to a stored row probes that row's cluster
         // first.
-        let next: Vec<usize> = (0..n)
-            .into_par_iter()
-            .map(|i| nearest(row(i), &cents))
-            .collect();
+        let next: Vec<usize> = assign_nearest(rows, dim, &cents, cosine);
         let changed = next != assign;
         assign = next;
         if !changed {
