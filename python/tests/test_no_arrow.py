@@ -40,3 +40,10 @@ def test_arrow_names_name_the_extra():
     r = run("import mvs\ntry:\n    mvs.tables\nexcept ImportError as e:\n    print(e)\n")
     assert r.returncode == 0, r.stderr
     assert "mvs-format[arrow]" in r.stdout
+
+
+def test_importing_a_submodule_keeps_the_function():
+    r = subprocess.run([sys.executable, "-c", "import mvs.table, mvs.looker, mvs.connectors, mvs\n"
+                        "assert callable(mvs.table) and callable(mvs.tables) and callable(mvs.duckdb), mvs.table\n"
+                        "from mvs.table import tables\nassert tables is mvs.tables"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

@@ -145,6 +145,7 @@ jobs:
         run: |
           minipeek --home "$RUNNER_TEMP/mp" up --example --port 8088 > "$RUNNER_TEMP/mp.log" 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8088/v1/namespaces > /dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8088/v1/namespaces > /dev/null || { echo "::error::minipeek did not come up"; tail -50 "$RUNNER_TEMP/mp.log"; exit 1; }
           ns=$(curl -s http://127.0.0.1:8088/v1/namespaces | python -c "import json,sys; print(json.load(sys.stdin)['results'][0]['namespace_id'])")
           python lifecycle/check.py --store "$RUNNER_TEMP/mp/mvs" --namespace "$ns" --api http://127.0.0.1:8088 --out "$RUNNER_TEMP/out"
           echo "ns=$ns" >> "$GITHUB_ENV"

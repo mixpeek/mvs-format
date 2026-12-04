@@ -9,6 +9,9 @@
     w = mvs.open("./plane").writer("ns_demo"); w.upsert("d1", {"title": "hi"}, {"v": [0.1, 0.2]}); w.commit()
 """
 
+import sys as _sys
+import types as _types
+
 from .namespace import Namespace, Plane, Writer, open
 from .search import search
 from .wal import MvsError, decode_commit, encode_commit
@@ -27,20 +30,25 @@ def __getattr__(name: str):
     import importlib
 
     try:
-        importlib.import_module(f".{mod}", __name__)
+        module = importlib.import_module(f".{mod}", __name__)
     except ModuleNotFoundError as e:
         if e.name != "pyarrow" and not (e.name or "").startswith("pyarrow."):
             raise
         raise ImportError(f"mvs.{name} needs pyarrow: pip install 'mvs-format[arrow]'") from None
-    # Importing a submodule binds its name on the package (`mvs.table` the module), so rebind every lazy name of
-    # every module now loaded, the function over the module of the same name.
-    import sys
+    return getattr(module, name)
 
-    for n, m in _LAZY.items():
-        loaded = sys.modules.get(f"{__name__}.{m}")
-        if loaded is not None:
-            globals()[n] = getattr(loaded, n)
-    return globals()[name]
+
+class _Package(_types.ModuleType):
+    """Importing a submodule binds its name on the package, so `import mvs.table` would make `mvs.table` the
+    module instead of the function. The lazy names keep meaning the functions."""
+
+    def __setattr__(self, name, value):
+        if name in _LAZY and isinstance(value, _types.ModuleType):
+            return
+        super().__setattr__(name, value)
+
+
+_sys.modules[__name__].__class__ = _Package
 
 __version__ = "0.1.0"
 __all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "duckdb", "polars", "pandas",
