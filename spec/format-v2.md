@@ -813,6 +813,11 @@ Source: `v2/segment/writer.rs:1-4,85-122,184-197,271-290,728-736,
    decode it (section 3.1).
 5. Read the WAL after the generation's frontier (section 4.3) for the tail.
 
+A namespace with no generation is valid. Its whole state is `exists.json` and
+the WAL, read from position 0 (section 4.3): commits `1, 2, ...` in order.
+This is what a new namespace looks like until its first fold, and what a
+writer without a compactor produces.
+
 A reader MAY cache the resolved generation; the serving reader trusts it for
 1 s (`CHAIN_TTL`). A reader whose tail read finds a gap above its frontier
 MUST re-resolve the chain once, since a newer generation may have folded
