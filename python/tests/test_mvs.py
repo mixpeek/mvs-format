@@ -203,6 +203,12 @@ def test_spark(tmp_path):
     assert mvs.spark(s, _plane(tmp_path), "notes").filter("topic = 'food'").count() == 2
 
 
+def test_ray(tmp_path):
+    pytest.importorskip("ray.data")
+    ds = mvs.ray(_plane(tmp_path), "notes")
+    assert sorted(r["document_id"] for r in ds.filter(lambda r: r["topic"] == "food").take_all()) == ["d1", "d2"]
+
+
 def test_cli(tmp_path, capsys):
     from mvs.__main__ import main
 
