@@ -7,6 +7,8 @@ Sources:
   and commit-N.json, the ops the shard put in each. They cover dense, sparse and multi-vector upserts, a patch, a
   delete, a delete by filter, a namespace delete, and a body over 64 KiB stored as zstd.
 - minipeek/: a namespace minipeek wrote (github.com/mixpeek/minipeek), copied as it was written.
+- compacted/: those minipeek namespaces after the MVS shard's own compactor folded them (shard-rs test
+  minipeek_compact.rs: MemStore, Compactor::run_once until idle, dump), checked by the shard's fsck and msf-read.
 
 valid/<case>/ is a plane root (ns/<id>/...). Each case's expected.json lists, per commit, the live documents a
 reader must hold after it (a count and the sha256 of the sorted ids), and the final documents in full: id, payload
@@ -91,6 +93,20 @@ def main() -> None:
             (v / "expected.json").write_text(json.dumps(expected(v, nsdir.name), indent=1, sort_keys=True))
             cases["valid"][v.name] = {"why": "a namespace minipeek wrote: documents with lineage, bucket objects, "
                                              "deletes and rewrites, as Mixpeek's payload shape"}
+
+    # valid: minipeek namespaces compacted by the MVS shard's own compactor (a chain, a generation, its blobs)
+    src = HERE / "compacted"
+    if src.is_dir():
+        for top in sorted(src.iterdir()):
+            nsdir = top / "ns" / top.name
+            v = HERE / "valid" / f"shard-compacted-{top.name}"
+            shutil.copytree(nsdir, v / "ns" / top.name)
+            e = expected(v, top.name)
+            e["generation"] = True
+            (v / "expected.json").write_text(json.dumps(e, indent=1, sort_keys=True))
+            cases["valid"][v.name] = {"why": "a minipeek namespace compacted by the MVS shard (Compactor::run_once until "
+                                             "idle, then dumped): its documents are the WAL's, and a generation reader "
+                                             "must read the same from chain/, gen/ and blobs/"}
 
     # invalid: each one change away from a valid namespace
     base = HERE / "valid" / "shard-ops" / "ns" / "shard_ops"

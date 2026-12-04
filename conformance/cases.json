@@ -40,6 +40,12 @@
   "minipeek-ns_b8ff7ad89b": {
    "why": "a namespace minipeek wrote: documents with lineage, bucket objects, deletes and rewrites, as Mixpeek's payload shape"
   },
+  "shard-compacted-ns_77046edabf": {
+   "why": "a minipeek namespace compacted by the MVS shard (Compactor::run_once until idle, then dumped): its documents are the WAL's, and a generation reader must read the same from chain/, gen/ and blobs/"
+  },
+  "shard-compacted-ns_b8ff7ad89b": {
+   "why": "a minipeek namespace compacted by the MVS shard (Compactor::run_once until idle, then dumped): its documents are the WAL's, and a generation reader must read the same from chain/, gen/ and blobs/"
+  },
   "shard-ops": {
    "why": "commits written by the MVS shard's encoder: every op kind, all three vector kinds, a zstd body"
   }

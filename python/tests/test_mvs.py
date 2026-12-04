@@ -35,9 +35,14 @@ def test_valid_namespaces_read_as_expected(case):
     assert ns.setsum() == (exp["wal_setsum"], exp["wal_ops"])
     import hashlib
 
-    for n, want in exp["after_each_commit"].items():
+    for n, want in ([] if exp.get("generation") else exp["after_each_commit"].items()):
         ids = sorted(ns.documents(at=int(n)))
         assert len(ids) == want["documents"] and hashlib.sha256("\n".join(ids).encode()).hexdigest() == want["ids_sha256"], n
+    if exp.get("generation"):  # compacted by the shard: this reader refuses rather than read the log as everything
+        with pytest.raises(mvs.MvsError) as e:
+            ns.documents()
+        assert e.value.code == "UnknownTag"
+        return
     final = {pid: _doc_digest(p) for pid, p in ns.documents().items()}
     assert final == exp["final_documents"]
 
