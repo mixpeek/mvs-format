@@ -15,7 +15,9 @@ pass the conformance corpus.
 | path | what |
 |---|---|
 | [`spec/format-v2.md`](spec/format-v2.md) | the storage format: keys, commit objects and protocol, segments, indexes, postings, search |
+| [`spec/format-v1.md`](spec/format-v1.md) | the v1 snapshot format, which namespaces used before v2 (cited as MSF-SPEC in the reader) |
 | [`spec/sql-tables.md`](spec/sql-tables.md) | how a collection reads as a SQL table in place: rows, columns, types, one commit per query |
+| [`reader/`](reader/) | `msf-read`, a standalone reader and validator in Rust that links none of the MVS shard: `mvs fsck` for v1, `mvs v2-fsck` for v2 |
 
 ## Roadmap
 
@@ -23,10 +25,21 @@ pass the conformance corpus.
 |---|---|
 | Storage format spec, 2.0-draft | here |
 | SQL table mapping | here, 0.1 draft |
-| Python reader: a namespace prefix to Arrow, in place, so DuckDB, Polars and pandas query it with no copy | in progress |
+| Reader and validator (`reader/`): v1 in full, v2 commit chain and WAL integrity | here |
+| v2 payloads and vectors to Arrow, in place, so DuckDB, Polars and pandas query them with no copy | in progress |
 | Conformance corpus: namespaces written by MVS, plus files every reader must refuse | in progress |
 | DuckDB extension with vector search | planned |
 | The 2.0 changes (Part D) and the evolution rules (Part C) | planned |
+
+## Validate a namespace
+
+```bash
+cd reader && cargo build --release
+./target/release/mvs --root <store root, the directory holding ns/> --namespace <ns> v2-fsck
+```
+
+A namespace that has only `exists.json` and its WAL, with no generation yet, is valid
+(`spec/format-v2.md` A.4.5).
 
 ## Documentation
 

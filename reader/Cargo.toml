@@ -1,0 +1,62 @@
+[package]
+name = "msf-read"
+version = "0.1.0"
+edition = "2021"
+description = "Standalone reader and validator for the MVS storage format (v1 and the v2 fsck). Reads a namespace prefix with no dependency on the MVS shard."
+license = "Apache-2.0"
+repository = "https://github.com/mixpeek/mvs-format"
+
+# THE POINT OF THIS CRATE IS WHAT IS ABSENT FROM THIS LIST.
+#
+# Mixpeek's docs make a claim: a customer handed a .mvs prefix
+# and the spec can read their data without us. That claim is only true if
+# something reads the format without linking the shard, so `mvs-shard` is not a
+# dependency here and must never become one. The round-trip test that proves the
+# two parsers agree lives in shard-rs and depends on THIS crate, not the reverse.
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+opendal = { version = "0.59.0", features = ["services-s3", "services-gcs", "services-fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+rmpv = { version = "1", features = ["with-serde"] }
+crc32fast = "1"
+sha2 = "0.10"
+# MSF-SPEC 3.10: member digest footers are xxh3-64. The same crate and
+# version shard-rs already links, so the lockfiles gain an edge, not a package.
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs"] }
+# The v2 commit frame (`mvs v2-fsck`, I19) zstd-compresses bodies over 64 KiB.
+# The same crate and version shard-rs already links.
+zstd = "0.13"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "mvs"
+path = "src/main.rs"
+
+[lib]
+name = "msf_read"
+path = "src/lib.rs"
+
+# A DUPLICATED `#[test]` means a NEIGHBOUR LOST ITS OWN, and the neighbour then
+# stops running while the suite still reads as covering whatever it pinned.
+#
+# The mechanism is mechanical: a new test written as `/// doc + #[test] + fn`
+# inserted between an existing `#[test]` and its `fn` gives the new function two
+# attributes and the old one none. `duplicate_macro_attributes` sits next to
+# every instance, and it is warn-by-default, which is why nobody saw it.
+#
+# Denied HERE rather than in the workflow so it binds `cargo test` on a laptop,
+# not only CI. It does not catch the variant where the swallowed function is
+# also deleted, which leaves an orphaned doc comment and no duplicate.
+[lints.rust]
+duplicate_macro_attributes = "deny"
+
+# OpenDAL 0.59.0's published core crate omits the changelog its docs include.
+# Use the identical release commit (also recorded in .cargo_vcs_info.json)
+# so Cargo retains the upstream changelog symlink; no runtime source fork.
+[patch.crates-io]
+opendal-core = { git = "https://github.com/apache/opendal", rev = "3e190ac6bad5b132d397d46a0650367e22e75026" }
