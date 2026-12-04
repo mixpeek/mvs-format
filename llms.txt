@@ -1,0 +1,34 @@
+# mvs-format
+
+> MVS is the open object-storage format Mixpeek's vector store writes: each namespace is a prefix of create-only objects holding documents, their vectors and their search indexes, versioned by numbered WAL commits and compacted generations. This repository holds the spec, a conformance corpus, two independent readers (Rust and pure Python) and connectors that read a namespace in place, with no copy, into DuckDB, pandas, Polars, PyArrow, DataFusion, Spark, Ray, PyTorch, Hugging Face datasets, Daft, LangChain and Looker. Apache-2.0.
+
+Install the Python package from the repository until the PyPI release is out: `pip install "mvs-format[duckdb] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"`. Then `con = mvs.duckdb("s3://bucket/mvs")` makes every collection a DuckDB view at one pinned commit, and `python -m mvs check ROOT` validates every commit.
+
+## Spec
+
+- [Format v2 (2.0-draft)](https://github.com/mixpeek/mvs-format/blob/main/spec/format-v2.md): the namespace layout, WAL commit objects, generations, digests, versioning and the evolution rules.
+- [Collections as SQL tables](https://github.com/mixpeek/mvs-format/blob/main/spec/sql-tables.md): how a collection maps to an Arrow table, column types, and the pushdown rule.
+- [Format v1](https://github.com/mixpeek/mvs-format/blob/main/spec/format-v1.md): the earlier layout, still read by the Rust reader.
+
+## Use it
+
+- [Python package](https://github.com/mixpeek/mvs-format/blob/main/python/README.md): reader, writer, exact vector search, and every connector with examples.
+- [Integrations](https://github.com/mixpeek/mvs-format/blob/main/docs/integrations.md): each engine, how it is called, its optional extra, and the check that covers it.
+- [LangChain vector store](https://github.com/mixpeek/mvs-format/blob/main/python/mvs/langchain.py): `MVSVectorStore`, passing LangChain's own vector store suite.
+- [Looker](https://github.com/mixpeek/mvs-format/blob/main/python/mvs/looker.py): generated LookML and a read-only Postgres-wire endpoint.
+- [Rust reader and validator](https://github.com/mixpeek/mvs-format/blob/main/reader/README.md): `mvs v2-fsck`, local, GCS and S3.
+
+## Proof
+
+- [Conformance corpus](https://github.com/mixpeek/mvs-format/tree/main/conformance): namespaces the MVS shard and minipeek wrote, and broken ones every reader must refuse.
+- [Lifecycle checks](https://github.com/mixpeek/mvs-format/blob/main/lifecycle/README.md): production Mixpeek and minipeek namespaces read live and from Parquet, equal to their APIs value by value, and Looker's path through two Postgres clients.
+
+## Compared
+
+- [MVS compared with Lance, Parquet, Iceberg and Vortex](https://github.com/mixpeek/mvs-format/blob/main/docs/compare/README.md)
+
+## Related
+
+- [Mixpeek storage format docs](https://mixpeek.com/docs/vector-store/storage-format)
+- [minipeek](https://github.com/mixpeek/minipeek): Mixpeek on your laptop, which writes MVS namespaces.
+- [Contributing](https://github.com/mixpeek/mvs-format/blob/main/CONTRIBUTING.md) and [changelog](https://github.com/mixpeek/mvs-format/blob/main/CHANGELOG.md)

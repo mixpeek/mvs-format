@@ -15,11 +15,14 @@ depends on this crate, never the reverse.
 ```
 mvs --root <dir>    --namespace <ns> --shard <s> fsck [--json]
 mvs --bucket <name> --namespace <ns> --shard <s> inspect
+mvs --s3-bucket <name> --store-prefix <p> --namespace <ns> v2-fsck --strict
 mvs --root <dir>    --namespace <ns> --shard <s> dump --index <name>
 ```
 
-`--root` reads a local tree, `--bucket` reads GCS. `--store-prefix` defaults to
-`mvs`, which is what every deployed plane writes.
+`--root` reads a local tree, `--bucket` reads GCS, `--s3-bucket` reads S3 or any
+S3-compatible store (`AWS_ENDPOINT_URL` names it; CI reads the corpus from RustFS
+this way). `--store-prefix` defaults to `mvs`, which is what every deployed plane
+writes.
 
 ### Exit codes
 

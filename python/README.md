@@ -4,7 +4,8 @@ Read, write, query and search MVS namespaces in pure Python: the `.mvs` objects 
 [minipeek](https://github.com/mixpeek/minipeek) write, on a local disk or straight from object storage.
 
 ```bash
-pip install "mvs-format[duckdb]"
+pip install "mvs-format[duckdb]"   # once 0.1.0 is on PyPI; until then:
+pip install "mvs-format[duckdb] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"
 ```
 
 ```python

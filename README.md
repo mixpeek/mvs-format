@@ -21,6 +21,8 @@ pass the conformance corpus.
 | [`lifecycle/`](lifecycle/) | the end-to-end checks: a namespace read live through DuckDB, Polars and pandas, exported to Parquet, and compared value by value with the Mixpeek or minipeek API that serves it; and Looker's path, the generated LookML queried through the Postgres-wire endpoint by psycopg and pgjdbc. Results on production namespaces |
 | [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow, LangChain and Looker connectors. The list, with what checks each, is [`docs/integrations.md`](docs/integrations.md) |
 | [`conformance/`](conformance/) | namespaces the MVS shard and minipeek wrote, plus broken ones every reader must refuse, with each reader's results |
+| [`docs/compare/`](docs/compare/README.md) | MVS next to Lance, Parquet, Iceberg and Vortex: what each is for, and when to use which |
+| [`llms.txt`](llms.txt) | the repository in one page for language models and agents |
 
 ## Roadmap
 
