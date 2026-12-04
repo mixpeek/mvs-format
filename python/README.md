@@ -36,6 +36,22 @@ python -m mvs check ./plane       # every commit through every check: exit 0 cle
 python -m mvs sql ./plane "SELECT * FROM notes LIMIT 5"
 ```
 
+### LangChain
+
+```python
+from mvs.langchain import MVSVectorStore
+
+store = MVSVectorStore("./plane", embedding=my_embeddings, namespace="ns_docs")
+store.add_texts(["the dog sleeps"], metadatas=[{"topic": "pets"}])
+store.as_retriever(search_kwargs={"k": 4, "filter": {"topic": "pets"}}).invoke("where is the dog")
+
+# a namespace Mixpeek wrote, read only, with the model that embedded it and the vector's field name
+MVSVectorStore("gs://bucket/mvs", embedding=e5, namespace="ns_x", vector="text_extractor_v1_embedding")
+```
+
+It passes LangChain's own vector store suite (`langchain-tests`). Search is exact, and the vectors are read once per
+commit.
+
 ### Looker
 
 Looker has no DuckDB dialect; it connects to DuckDB over the Postgres wire protocol with its PostgreSQL 9.5+
