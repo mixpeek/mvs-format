@@ -11,6 +11,8 @@ same documents behind it.
 ## 1. Names
 
 - Catalog `mixpeek`, schema = the namespace name, table = the collection name.
+- MVS stores collection ids, not names. A reader that has only the stored objects names each table by its
+  collection id; one given Mixpeek's collection list (or minipeek's `_internal.collection_name`) uses the names.
 - Table metadata carries `collection_id` and `namespace_id`, so a client can resolve a table by id
   after a rename.
 - Collections whose names start with `_` or `mxp_` are system collections and are not tables.
@@ -24,8 +26,8 @@ Column order: identity, customer fields, `metadata`, `_internal`, vectors, `_ext
 
 | column | Arrow type | source |
 |---|---|---|
-| `document_id` | `utf8`, not null | top level |
-| `collection_id` | `utf8`, not null | top level |
+| `document_id` | `utf8`, not null | top level, else `_internal.document_id` |
+| `collection_id` | `utf8`, not null | top level, else `_internal.collection_id` |
 | one column per top-level customer field | section 3 | the collection's output schema |
 | `metadata` | `utf8` (JSON), or a `struct` when the schema declares its properties | root `metadata` |
 | `_internal` | `struct` | Mixpeek-derived fields (lineage, processing, provenance), minus tenancy and access fields |
@@ -34,10 +36,21 @@ Column order: identity, customer fields, `metadata`, `_internal`, vectors, `_ext
 
 - `_internal` keeps the API's own paths, such as `_internal.lineage.root_object_id`. It never holds
   `internal_id`, `namespace_id` or `_acl`.
+- Documents Mixpeek writes for bucket objects keep their identity only under `_internal`; the API shows it at the
+  top level, and so does the table.
+- The tenancy tags `_mvs_namespace` and top-level `internal_id` are not columns. The API never shows them.
+- A bucket's objects are the points of its system collection (`mvs_bucket_<bucket id>`) when the writer stores
+  them in the namespace, as minipeek does. Mixpeek keeps them in its own database, so its namespaces hold none.
 - Vector columns: dense is `fixed_size_list<float32>[dim]`, multi-vector is
   `list<fixed_size_list<float32>[dim]>`, sparse is `struct<indices: list<int32>, values: list<float32>>`.
   Dimension, distance, model and `feature_uri` are in the field's metadata. Vectors are off unless asked
   for, because they are most of a row's bytes.
+- A vector read from a compacted generation has f16 precision: the generation keeps dense vectors only in its
+  rerank rows, as f16 (`format-v2.md` B.3.2). A vector read from a WAL commit is the f32 the writer sent. Mixpeek's
+  API returns the same f16 values for compacted documents.
+- The column name is the stored vector field name (`text_extractor_v1_embedding`). Mixpeek's API may show the same
+  vector under its index name (`multilingual_e5_large_instruct_v1`); the mapping lives in the namespace's
+  configuration, not in the stored objects.
 
 ## 3. Type mapping
 
@@ -62,6 +75,10 @@ From the collection's output schema:
   (`{"/brand": 12, "/specs/weight": "2kg"}`). Nothing is dropped.
 - **Schema changes.** The table's schema is the output schema at the pinned commit. A query never sees
   two schemas.
+- **JSON text.** Every `utf8` column whose values are JSON text (`metadata`, `_extra`, an object or array
+  column with no declared shape, and `_internal` when it is not a struct) carries the Arrow field metadata
+  `mvs.encoding = json`. A string value that only looks like JSON (`"{}"`) stays a plain string in an untagged
+  column, so a reader decodes exactly the tagged columns and gets the stored values back.
 - **Names.** Column names are the keys exactly. A key containing `.` is one name that SQL quotes
   (`"a.b"`), never a path.
 

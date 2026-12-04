@@ -24,7 +24,11 @@ import pyarrow as pa
 
 from .namespace import Namespace
 
-RESERVED = ("document_id", "collection_id", "metadata", "_internal", "_vectors", "_extra")
+# `_mvs_namespace` and `internal_id` are tenancy tags Mixpeek's API never shows.
+RESERVED = ("document_id", "collection_id", "metadata", "_internal", "_vectors", "_extra", "_mvs_namespace", "internal_id")
+# Field metadata on a utf8 column whose values are JSON text (spec/sql-tables.md section 3). A string value that only
+# looks like JSON ('{}') stays untagged, so a reader decodes exactly the columns tagged.
+JSON_TAG = {b"mvs.encoding": b"json"}
 ARROW = {"string": pa.utf8(), "text": pa.utf8(), "integer": pa.int64(), "number": pa.float64(), "float": pa.float64(),
          "boolean": pa.bool_(), "date": pa.date32(), "datetime": pa.timestamp("us", tz="UTC"),
          "image": pa.utf8(), "audio": pa.utf8(), "video": pa.utf8(), "pdf": pa.utf8(), "excel": pa.utf8()}
@@ -139,9 +143,10 @@ def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: boo
             if k not in RESERVED and k not in fields:
                 fields.append(k)
     extra: list[dict] = [{} for _ in rows]
+    json_cols: set[str] = {"metadata", "_extra"}
     cols: dict[str, pa.Array] = {
-        "document_id": pa.array([str(p.get("document_id") or i) for i, p, _ in rows], pa.utf8()),
-        "collection_id": pa.array([p.get("collection_id") for p in payloads], pa.utf8()),
+        "document_id": pa.array([str(_ident(p, "document_id") or i) for i, p, _ in rows], pa.utf8()),
+        "collection_id": pa.array([_ident(p, "collection_id") for p in payloads], pa.utf8()),
     }
     props = ((schema or {}).get("properties") or {}) if schema else {}
     for k in fields:
@@ -150,6 +155,7 @@ def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: boo
         t = ARROW.get((want or {}).get("type")) if want else _infer(vals)
         if t is None:  # objects with no declared properties, mixed values: JSON text, as the spec maps them
             cols[k] = pa.array([None if v is None else json.dumps(v, sort_keys=True) for v in vals], pa.utf8())
+            json_cols.add(k)
             continue
         out = []
         for i, v in enumerate(vals):
@@ -167,7 +173,9 @@ def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: boo
     if any(internals):
         t = _infer(internals)
         cols["_internal"] = pa.array(internals, t) if t is not None else pa.array([json.dumps(v, sort_keys=True) for v in internals], pa.utf8())
-    schema_fields = [pa.field(n, a.type) for n, a in cols.items()]
+        if t is None:
+            json_cols.add("_internal")
+    schema_fields = [pa.field(n, a.type, metadata=JSON_TAG if n in json_cols else None) for n, a in cols.items()]
     arrays = list(cols.values())
     if vectors:
         names = sorted({n for _, _, v in rows for n in v})
@@ -176,28 +184,38 @@ def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: boo
             st = pa.StructArray.from_arrays([a for _, a in vf], fields=[f for f, _ in vf])
             schema_fields.append(pa.field("_vectors", st.type))
             arrays.append(st)
-    schema_fields.append(pa.field("_extra", pa.utf8()))
+    schema_fields.append(pa.field("_extra", pa.utf8(), metadata=JSON_TAG))
     arrays.append(pa.array([json.dumps(e, sort_keys=True) if e else None for e in extra], pa.utf8()))
     return pa.Table.from_arrays(arrays, schema=pa.schema(schema_fields, metadata={k: str(v) for k, v in meta.items()}))
 
 
-def collection_name(payload: dict) -> str | None:
+def _ident(payload: dict, key: str):
+    """`document_id` or `collection_id`: top level, else under `_internal`, where Mixpeek keeps them for documents
+    it writes for bucket objects. The API shows both at the top level either way."""
+    return payload.get(key) or (payload.get("_internal") or {}).get(key)
+
+
+def collection_name(payload: dict, names: dict | None = None) -> str | None:
     i = payload.get("_internal") or {}
-    return i.get("collection_name") or payload.get("collection_id") or i.get("collection_id")
+    cid = _ident(payload, "collection_id")
+    return (names or {}).get(cid) or i.get("collection_name") or cid
 
 
 def is_system(name: str, payload: dict) -> bool:
-    cid = str(payload.get("collection_id") or (payload.get("_internal") or {}).get("collection_id") or "")
+    cid = str(_ident(payload, "collection_id") or "")
     return cid.startswith("mvs_bucket_") or name.startswith("_") or name.startswith("mxp_")
 
 
 def tables(ns: Namespace, at: int | None = None, vectors: bool = False, schemas: dict | None = None,
-           include_system: bool = False) -> dict[str, pa.Table]:
-    """Every collection of the namespace as an Arrow table, all read at the same commit."""
+           include_system: bool = False, names: dict | None = None) -> dict[str, pa.Table]:
+    """Every collection of the namespace as an Arrow table, all read at the same commit.
+
+    MVS stores collection ids, not names, so a table is named by its collection id unless `names` maps ids to names
+    ({"col_cd0127840b": "products"}, as Mixpeek's collection list returns them)."""
     pin = ns.head() if at is None else at
     groups: dict[str, list] = {}
     for pid, p in ns.documents(at=pin, vectors=vectors).items():
-        name = collection_name(p["payload"]) or "documents"
+        name = collection_name(p["payload"], names) or "documents"
         if not include_system and is_system(name, p["payload"]):
             continue
         groups.setdefault(name, []).append((pid, p["payload"], p["vectors"]))

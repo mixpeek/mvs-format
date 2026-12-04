@@ -18,6 +18,7 @@ pass the conformance corpus.
 | [`spec/format-v1.md`](spec/format-v1.md) | the v1 snapshot format, which namespaces used before v2 (cited as MSF-SPEC in the reader) |
 | [`spec/sql-tables.md`](spec/sql-tables.md) | how a collection reads as a SQL table in place: rows, columns, types, one commit per query |
 | [`reader/`](reader/) | `msf-read`, a standalone reader and validator in Rust that links none of the MVS shard: `mvs fsck` for v1, `mvs v2-fsck` for v2 |
+| [`lifecycle/`](lifecycle/) | the end-to-end check: a namespace read live through DuckDB, Polars and pandas, exported to Parquet, and compared value by value with the Mixpeek or minipeek API that serves it, with results on production namespaces |
 | [`python/`](python/) | `mvs`, a pure-Python reader, writer and search with DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch and PyArrow connectors |
 | [`conformance/`](conformance/) | namespaces the MVS shard and minipeek wrote, plus broken ones every reader must refuse, with each reader's results |
 
@@ -32,6 +33,7 @@ pass the conformance corpus.
 | Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for every v2 namespace, compacted or not |
 | Independent generation reader in pure Python (`python/mvs/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
+| End-to-end check (`lifecycle/`): Mixpeek and minipeek namespaces read live through DuckDB, Polars and pandas and exported to Parquet, equal to the API value by value | here: 7 production Mixpeek namespaces and minipeek's example, every stored value and vector equal; minipeek's leg runs in CI |
 | v2 generations to Arrow in the Rust library, with search over the index (RaBitQ codes, postings) | in progress |
 | DuckDB extension with vector search | planned |
 | The 2.0 changes (Part D) and the evolution rules (Part C) | planned |

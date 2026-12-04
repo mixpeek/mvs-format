@@ -18,7 +18,7 @@ import json
 import secrets
 from typing import Iterator
 
-from . import wal
+from . import qfilter, wal
 from .store import Store
 from .wal import MvsError, desc, undesc
 
@@ -31,13 +31,16 @@ class Plane:
         return [n for n in self.store.list("ns/") if self.store.exists(f"ns/{n}/exists.json") or self.store.list(f"ns/{n}/wal/")]
 
     def namespace(self, ns: str | None = None) -> "Namespace":
-        ids = self.namespaces()
         ns = ns or getattr(self, "_only", None)
         if ns is None:
+            ids = self.namespaces()
             if len(ids) != 1:
                 raise MvsError("NotFound", f"{self.store.uri} holds {len(ids)} namespaces ({', '.join(ids) or 'none'}); name one")
             ns = ids[0]
-        if ns not in ids:
+        # One namespace is checked by its own keys, so a plane holding thousands of namespaces (Mixpeek's) costs
+        # nothing extra.
+        p = f"ns/{ns}/"
+        if not (self.store.exists(p + "exists.json") or self.store.list(p + "wal/") or self.store.list(p + "chain/")):
             raise MvsError("NotFound", f"no namespace {ns} under {self.store.uri}/ns/")
         return Namespace(self.store, ns)
 
@@ -169,10 +172,13 @@ OPS = {"eq": lambda a, b: a == b, "ne": lambda a, b: a != b, "gt": lambda a, b: 
 
 
 def matches(doc: dict, f) -> bool:
-    """The API's filter forms a delete-by-filter carries: AND/OR/NOT, {field, operator, value}, {field, match: {value}}.
+    """The filter forms a delete-by-filter carries: the shard's must/must_not/should groups (mvs.qfilter), and the API's
+    AND/OR/NOT, {field, operator, value}, {field, match: {value}}.
     Anything else is refused (UnknownTag) rather than guessed."""
     if not f:
         return True
+    if qfilter.is_shard_filter(f):
+        return qfilter.matches(doc, f)
     if isinstance(f, list):
         return all(matches(doc, x) for x in f)
     if "AND" in f:

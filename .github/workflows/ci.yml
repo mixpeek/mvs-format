@@ -45,3 +45,18 @@ jobs:
             if [ "$rc" != 1 ]; then echo "::error::$d: v2-fsck exited $rc, want 1"; cat out.txt; bad=1; fi
           done
           exit $bad
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -e 'python[duckdb,polars,pandas]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek'
+      - name: minipeek's namespace, live through DuckDB, Polars and pandas and exported to Parquet, equals minipeek's API
+        env: {MINIPEEK_EMBEDDINGS: hash}
+        run: |
+          minipeek --home "$RUNNER_TEMP/mp" up --example --port 8088 > "$RUNNER_TEMP/mp.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8088/v1/namespaces > /dev/null && break; sleep 2; done
+          ns=$(curl -s http://127.0.0.1:8088/v1/namespaces | python -c "import json,sys; print(json.load(sys.stdin)['results'][0]['namespace_id'])")
+          python lifecycle/check.py --store "$RUNNER_TEMP/mp/mvs" --namespace "$ns" --api http://127.0.0.1:8088 --out "$RUNNER_TEMP/out"
