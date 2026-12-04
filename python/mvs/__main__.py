@@ -17,7 +17,7 @@ import sys
 
 from builtins import open as open_file
 
-from . import duckdb, lookml, open, serve, tables
+from . import open
 from .wal import MvsError
 
 
@@ -50,6 +50,8 @@ def main(argv=None) -> int:
                 ns = plane.namespace(nid)
                 from .generation import current
 
+                from . import tables
+
                 g = current(ns)
                 ts = tables(ns)
                 where = f"a generation at commit {g.frontier}, {ns.head() - g.frontier} commits above it" if g else f"{ns.head()} commits"
@@ -71,12 +73,16 @@ def main(argv=None) -> int:
                     print(f"{nid}: {e}")
             return 1 if bad else 0
         if a.cmd == "cat":
+            from . import tables
+
             t = tables(plane.namespace(a.namespace), vectors=a.vectors)[a.collection]
             for r in t.slice(0, a.limit).to_pylist():
                 print(json.dumps(r, default=str))
             return 0
         if a.cmd == "lookml":
             import os
+
+            from . import lookml
 
             for path, text in lookml(a.root, a.namespace, connection=a.connection).items():
                 dest = os.path.join(a.out, path)
@@ -87,6 +93,8 @@ def main(argv=None) -> int:
             return 0
         if a.cmd == "serve":
             import os
+
+            from . import serve
 
             pw = os.environ.get(a.password_env) if a.password_env else None
             if a.password_env and not pw:

@@ -6,6 +6,12 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+### Changed
+
+- pyarrow is optional. `pip install mvs-format` installs the reader, the writer, exact search and
+  `python -m mvs check` with numpy, msgpack, xxhash and zstandard only; `mvs.tables`, the connectors and Looker
+  need `mvs-format[arrow]`, which every engine extra includes.
+
 ## 0.1.0 (2026-12-04)
 
 The first release on PyPI (`pip install mvs-format`).

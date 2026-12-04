@@ -25,8 +25,8 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install build twine && python -m build python --outdir dist && twine check --strict dist/*
-      - name: the wheel installs alone and imports with no optional engine
-        run: python -m venv /tmp/w && /tmp/w/bin/pip install dist/*.whl && /tmp/w/bin/python -c "import mvs; print(mvs.__version__)"
+      - name: the wheel installs alone, with no pyarrow and no engine, imports and checks a namespace
+        run: python -m venv /tmp/w && /tmp/w/bin/pip install dist/*.whl && /tmp/w/bin/python -c "import mvs; print(mvs.__version__)" && /tmp/w/bin/python -m mvs check conformance/valid/minipeek-ns_77046edabf
   engines:
     # The connectors whose engines are too heavy for the python job: each test must run, a skip fails the job.
     runs-on: ubuntu-latest

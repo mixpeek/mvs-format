@@ -9,12 +9,38 @@
     w = mvs.open("./plane").writer("ns_demo"); w.upsert("d1", {"title": "hi"}, {"v": [0.1, 0.2]}); w.commit()
 """
 
-from .connectors import daft, dataset, datafusion, duckdb, hf, pandas, polars, ray, spark, torch
-from .looker import lookml, serve
 from .namespace import Namespace, Plane, Writer, open
 from .search import search
-from .table import table, tables
 from .wal import MvsError, decode_commit, encode_commit
+
+# The names below need pyarrow, an optional dependency, so their modules load on first use: the reader, the
+# writer, search and `python -m mvs check` work without it.
+_LAZY = {name: "connectors" for name in ("daft", "dataset", "datafusion", "duckdb", "hf", "pandas", "polars", "ray",
+                                         "spark", "torch")}
+_LAZY.update(lookml="looker", serve="looker", table="table", tables="table")
+
+
+def __getattr__(name: str):
+    mod = _LAZY.get(name)
+    if mod is None:
+        raise AttributeError(f"module 'mvs' has no attribute {name!r}")
+    import importlib
+
+    try:
+        importlib.import_module(f".{mod}", __name__)
+    except ModuleNotFoundError as e:
+        if e.name != "pyarrow" and not (e.name or "").startswith("pyarrow."):
+            raise
+        raise ImportError(f"mvs.{name} needs pyarrow: pip install 'mvs-format[arrow]'") from None
+    # Importing a submodule binds its name on the package (`mvs.table` the module), so rebind every lazy name of
+    # every module now loaded, the function over the module of the same name.
+    import sys
+
+    for n, m in _LAZY.items():
+        loaded = sys.modules.get(f"{__name__}.{m}")
+        if loaded is not None:
+            globals()[n] = getattr(loaded, n)
+    return globals()[name]
 
 __version__ = "0.1.0"
 __all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "duckdb", "polars", "pandas",
