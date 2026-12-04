@@ -32,6 +32,7 @@ def test_valid_namespaces_read_as_expected(case):
     exp = json.loads((C / "valid" / case / "expected.json").read_text())
     ns = mvs.open(C / "valid" / case).namespace(exp["namespace"])
     assert ns.head() == exp["commits"]
+    assert ns.setsum() == (exp["wal_setsum"], exp["wal_ops"])
     import hashlib
 
     for n, want in exp["after_each_commit"].items():

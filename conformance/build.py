@@ -55,7 +55,8 @@ def expected(root: Path, ns: str) -> dict:
             apply(points, op)
         ids = sorted(points)
         out[str(c["commit"])] = {"documents": len(ids), "ids_sha256": __import__("hashlib").sha256("\n".join(ids).encode()).hexdigest()}
-    return {"namespace": ns, "commits": n.head(), "after_each_commit": out,
+    h, ops = n.setsum()
+    return {"namespace": ns, "commits": n.head(), "wal_setsum": h, "wal_ops": ops, "after_each_commit": out,
             "final_documents": {pid: digest_doc(p) for pid, p in sorted(points.items())}}
 
 

@@ -166,7 +166,7 @@ def encode_commit(n: int, ops: list[tuple], writer: bytes | None = None, created
     return body + struct.pack("<Q", xxhash.xxh3_64_intdigest(body)) + MAGIC
 
 
-def decode_commit(data: bytes, expect: int | None = None) -> dict:
+def decode_commit(data: bytes, expect: int | None = None, frames: list | None = None) -> dict:
     """Every check of A.3.3.1, in its order. Returns {commit, writer, nonce, created_ms, ops}."""
     if len(data) < HEADER.size + FOOTER:
         raise MvsError("DigestMismatch", f"commit object of {len(data)} bytes")
@@ -202,9 +202,32 @@ def decode_commit(data: bytes, expect: int | None = None) -> dict:
         if zlib.crc32(frame) & 0xFFFFFFFF != crc:
             raise MvsError("DigestMismatch", f"commit {n}: frame {i} CRC mismatch")
         ops.append(decode_op(frame[0], frame[1:]))
+        if frames is not None:
+            frames.append(frame)
         at += ln
     if at != len(body):
         raise MvsError("DigestMismatch", f"commit {n}: trailing bytes after {count} frames")
     if expect is not None and n != expect:
         raise MvsError("DigestMismatch", f"commit object claims {n} under the key of {expect}")
     return {"commit": n, "writer": writer, "nonce": nonce, "created_ms": created, "ops": ops}
+
+
+# ---- the running setsum (A.5.2): a digest of every op, independent of how they were grouped into commits ----------
+PRIMES = (4294967291, 4294967279, 4294967231, 4294967197, 4294967189, 4294967161, 4294967143, 4294967111)
+
+
+class Setsum:
+    def __init__(self):
+        self.lanes, self.ops = [0] * 8, 0
+
+    def add_frame(self, frame: bytes) -> None:
+        """frame = the kind byte and the msgpack payload, as stored."""
+        import hashlib
+
+        d = hashlib.sha256(frame).digest()
+        for i, p in enumerate(PRIMES):
+            self.lanes[i] = (self.lanes[i] + int.from_bytes(d[4 * i: 4 * i + 4], "little") % p) % p
+        self.ops += 1
+
+    def hex(self) -> str:
+        return b"".join(x.to_bytes(4, "little") for x in self.lanes).hex()

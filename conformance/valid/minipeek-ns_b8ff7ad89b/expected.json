@@ -680,5 +680,7 @@
    "vectors": {}
   }
  },
- "namespace": "ns_b8ff7ad89b"
+ "namespace": "ns_b8ff7ad89b",
+ "wal_ops": 24,
+ "wal_setsum": "bf222239ed38d0877cefc29b037c48a2618d4a019a309f0a0d1a08d6d00510c2"
 }

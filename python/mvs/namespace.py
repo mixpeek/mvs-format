@@ -80,6 +80,20 @@ class Namespace:
                 raise MvsError("BlockMissing", f"namespace {self.id}: commit {want} is missing below {n}")
             yield wal.decode_commit(self.store.get(f"{self.prefix}wal/{desc(n)}.wal"), expect=n)
 
+    def setsum(self, upto: int | None = None) -> tuple[str, int]:
+        """The WAL's running setsum through commit `upto` (A.5.2): (64 hex, ops). Two readers that agree on it agree on
+        every op of every commit, byte for byte."""
+        s = wal.Setsum()
+        nums = [n for n in self.commit_numbers() if upto is None or n <= upto]
+        for want, n in enumerate(nums, start=1):
+            if n != want:
+                raise MvsError("BlockMissing", f"namespace {self.id}: commit {want} is missing below {n}")
+            frames: list = []
+            wal.decode_commit(self.store.get(f"{self.prefix}wal/{desc(n)}.wal"), expect=n, frames=frames)
+            for f in frames:
+                s.add_frame(f)
+        return s.hex(), s.ops
+
     def documents(self, at: int | None = None) -> dict[str, dict]:
         """Every live point at commit `at` (default: the head)."""
         if self.has_generation():

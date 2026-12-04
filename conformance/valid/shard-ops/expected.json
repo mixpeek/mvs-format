@@ -23,5 +23,7 @@
  },
  "commits": 5,
  "final_documents": {},
- "namespace": "shard_ops"
+ "namespace": "shard_ops",
+ "wal_ops": 306,
+ "wal_setsum": "1d536ff4aead6ab9013d48406bee1ad791d7d704c8f958b6daf2f7b0df49fa36"
 }

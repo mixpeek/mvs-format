@@ -50,8 +50,8 @@ def main(argv=None) -> int:
             for nid in ids:
                 ns = plane.namespace(nid)
                 try:
-                    n = sum(len(c["ops"]) for c in ns.commits())
-                    print(f"{nid}: {ns.head()} commits, {n} ops, every check passed")
+                    h, n = ns.setsum()
+                    print(f"{nid}: {ns.head()} commits, {n} ops, every check passed; WAL running setsum {h}")
                 except MvsError as e:
                     bad += 1
                     print(f"{nid}: {e}")

@@ -7978,5 +7978,7 @@
    }
   }
  },
- "namespace": "ns_77046edabf"
+ "namespace": "ns_77046edabf",
+ "wal_ops": 314,
+ "wal_setsum": "397381a4a2c388d6b67dca1f9e9657c6bc45dff5202fd1ad83f774bb816f0819"
 }

@@ -27,10 +27,15 @@ jobs:
         with: {workspaces: reader}
       - run: cargo test --locked --manifest-path reader/Cargo.toml
       - run: cargo build --release --locked --manifest-path reader/Cargo.toml
-      - name: every valid namespace passes v2-fsck
+      - name: every valid namespace passes v2-fsck, with the same WAL running setsum the Python reader recorded
         run: |
           for d in conformance/valid/*; do
-            for n in $(ls "$d/ns"); do reader/target/release/mvs --root "$d" --namespace "$n" v2-fsck --strict; done
+            n=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['namespace'])" "$d/expected.json")
+            want=$(python3 -c "import json,sys; e=json.load(open(sys.argv[1])); print(e['wal_setsum'], e['wal_ops'])" "$d/expected.json")
+            out=$(reader/target/release/mvs --root "$d" --namespace "$n" v2-fsck --strict)
+            echo "$out" | tail -3
+            got=$(echo "$out" | sed -n 's/^WAL running setsum at commit [0-9]*: \([0-9a-f]*\) over \([0-9]*\) ops$/\1 \2/p')
+            if [ "$got" != "$want" ]; then echo "::error::$d: rust setsum '$got', python '$want'"; exit 1; fi
           done
       - name: every invalid namespace is refused as a finding (exit 1), never by a crash or a run that couldn't check (exit 2)
         run: |
