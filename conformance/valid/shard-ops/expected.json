@@ -1,0 +1,27 @@
+{
+ "after_each_commit": {
+  "1": {
+   "documents": 2,
+   "ids_sha256": "213c80a5d2822c3f6e70f85bf22aef05026f2266cf9fb04266855d952196682e"
+  },
+  "2": {
+   "documents": 1,
+   "ids_sha256": "9e8e10049ff1f1f6f5411f7126ce3ee8d7fc1356a89e3f101c3ff6f7d16dcbfe"
+  },
+  "3": {
+   "documents": 0,
+   "ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "4": {
+   "documents": 300,
+   "ids_sha256": "94cc78c3058d2d5716edd7bbfb8f67ba355a85454cf7342d8c5ee2066c060adc"
+  },
+  "5": {
+   "documents": 0,
+   "ids_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ },
+ "commits": 5,
+ "final_documents": {},
+ "namespace": "shard_ops"
+}

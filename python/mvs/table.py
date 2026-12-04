@@ -1,0 +1,217 @@
+"""A namespace's collections as Arrow tables, per spec/sql-tables.md.
+
+One table per collection, one row per document, read at one pinned commit:
+
+    document_id, collection_id, <one column per top-level field>, metadata, _internal, [_vectors], _extra
+
+- Types come from the schema you pass, or are inferred from the values when there is none. A value its column can't
+  hold leaves the cell null and goes to `_extra` under its JSON pointer ("/brand"), so nothing is dropped.
+- `_vectors` (off unless asked for) is a struct with one field per vector index: dense as
+  fixed_size_list<float32>[dim], multi-vector as list<fixed_size_list<float32>[dim]>, sparse as
+  struct<indices: list<int32>, values: list<float32>>. The field metadata names the dimension.
+- Every table carries `mvs.namespace` and `mvs.commit` in its schema metadata: the commit every table of one call read.
+- A collection's table name is its name when the documents carry it (`_internal.collection_name`), else its id.
+  System collections (bucket objects `mvs_bucket_*`, names starting with `_` or `mxp_`) are left out unless asked for.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import numpy as np
+import pyarrow as pa
+
+from .namespace import Namespace
+
+RESERVED = ("document_id", "collection_id", "metadata", "_internal", "_vectors", "_extra")
+ARROW = {"string": pa.utf8(), "text": pa.utf8(), "integer": pa.int64(), "number": pa.float64(), "float": pa.float64(),
+         "boolean": pa.bool_(), "date": pa.date32(), "datetime": pa.timestamp("us", tz="UTC"),
+         "image": pa.utf8(), "audio": pa.utf8(), "video": pa.utf8(), "pdf": pa.utf8(), "excel": pa.utf8()}
+
+
+def _plain(v: Any) -> Any:
+    if isinstance(v, np.ndarray):
+        return v.tolist()
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    return v
+
+
+def _kind(v: Any) -> str:
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, int):
+        return "int"
+    if isinstance(v, float):
+        return "float"
+    if isinstance(v, str):
+        return "str"
+    if isinstance(v, dict):
+        return "dict"
+    if isinstance(v, list):
+        return "list"
+    return "other"
+
+
+def _infer(values: list) -> pa.DataType | None:
+    """The column's type from its values: the most common kind wins, and values of another kind go to _extra.
+    None means JSON text (objects or lists with no common shape)."""
+    from collections import Counter
+
+    kinds = Counter(_kind(v) for v in values if v is not None)
+    if not kinds:
+        return None
+    if set(kinds) == {"int", "float"}:
+        return pa.float64()
+    k, n = kinds.most_common(1)[0]
+    if sum(1 for c in kinds.values() if c == n) > 1:  # a tie: nothing to call the column's type
+        return None
+    if k == "bool":
+        return pa.bool_()
+    if k == "int":
+        return pa.float64() if "float" in kinds else pa.int64()
+    if k == "float":
+        return pa.float64()
+    if k == "str":
+        return pa.utf8()
+    try:
+        t = pa.array([v for v in values if _kind(v) == k]).type
+        return None if _empty(t) else t
+    except (pa.ArrowInvalid, pa.ArrowTypeError, pa.ArrowNotImplementedError, OverflowError):
+        return None
+
+
+def _empty(t) -> bool:
+    if pa.types.is_struct(t):
+        return t.num_fields == 0 or any(_empty(t.field(i).type) for i in range(t.num_fields))
+    if pa.types.is_list(t) or pa.types.is_large_list(t):
+        return _empty(t.value_type)
+    return pa.types.is_null(t)
+
+
+def _fits(v: Any, t: pa.DataType) -> bool:
+    if isinstance(v, str) and not pa.types.is_string(t):
+        return False  # no silent parsing of "3" into a number column
+    if isinstance(v, bool) and not pa.types.is_boolean(t):
+        return False
+    try:
+        pa.array([v], type=t)
+        return True
+    except (pa.ArrowInvalid, pa.ArrowTypeError, pa.ArrowNotImplementedError, OverflowError, TypeError):
+        return False
+
+
+def _vector_field(name: str, vals: list) -> tuple[pa.Field, pa.Array]:
+    sample = next((v for v in vals if v is not None), None)
+    if isinstance(sample, dict):  # sparse
+        t = pa.struct([("indices", pa.list_(pa.int32())), ("values", pa.list_(pa.float32()))])
+        arr = pa.array([None if v is None else {"indices": [int(i) for i in v["indices"]], "values": [float(x) for x in v["values"]]}
+                        for v in vals], t)
+        return pa.field(name, t, metadata={"kind": "sparse"}), arr
+    a0 = np.asarray(sample)
+    if a0.ndim == 2:  # multi-vector
+        dim = a0.shape[1]
+        t = pa.list_(pa.list_(pa.float32(), dim))
+        return pa.field(name, t, metadata={"kind": "multi", "dim": str(dim)}), pa.array(
+            [None if v is None else np.asarray(v, np.float32).tolist() for v in vals], t)
+    dims = {len(v) for v in vals if v is not None}
+    dim = dims.pop() if len(dims) == 1 else None
+    t = pa.list_(pa.float32(), dim) if dim else pa.list_(pa.float32())
+    flat = [None if v is None else np.asarray(v, np.float32) for v in vals]
+    if dim:
+        valid = np.array([v is not None for v in flat])
+        data = np.stack([v if v is not None else np.zeros(dim, np.float32) for v in flat]) if flat else np.zeros((0, dim), np.float32)
+        arr = pa.FixedSizeListArray.from_arrays(pa.array(data.reshape(-1), pa.float32()), dim, mask=pa.array(~valid))
+    else:
+        arr = pa.array([None if v is None else v.tolist() for v in flat], t)
+    return pa.field(name, t, metadata={"kind": "dense", **({"dim": str(dim)} if dim else {})}), arr
+
+
+def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: bool, meta: dict) -> pa.Table:
+    """rows: (document id, payload, vectors)."""
+    payloads = [p for _, p, _ in rows]
+    fields = []
+    for p in payloads:
+        for k in p:
+            if k not in RESERVED and k not in fields:
+                fields.append(k)
+    extra: list[dict] = [{} for _ in rows]
+    cols: dict[str, pa.Array] = {
+        "document_id": pa.array([str(p.get("document_id") or i) for i, p, _ in rows], pa.utf8()),
+        "collection_id": pa.array([p.get("collection_id") for p in payloads], pa.utf8()),
+    }
+    props = ((schema or {}).get("properties") or {}) if schema else {}
+    for k in fields:
+        vals = [_plain(p.get(k)) for p in payloads]
+        want = props.get(k)
+        t = ARROW.get((want or {}).get("type")) if want else _infer(vals)
+        if t is None:  # objects with no declared properties, mixed values: JSON text, as the spec maps them
+            cols[k] = pa.array([None if v is None else json.dumps(v, sort_keys=True) for v in vals], pa.utf8())
+            continue
+        out = []
+        for i, v in enumerate(vals):
+            if v is None or _fits(v, t):
+                out.append(v)
+            else:
+                out.append(None)
+                extra[i]["/" + k.replace("~", "~0").replace("/", "~1")] = v
+        cols[k] = pa.array(out, t)
+    md = [_plain(p.get("metadata")) for p in payloads]
+    if any(v is not None for v in md):
+        cols["metadata"] = pa.array([None if v is None else json.dumps(v, sort_keys=True) for v in md], pa.utf8())
+    internals = [{k: v for k, v in (_plain(p.get("_internal")) or {}).items()
+                  if k not in ("internal_id", "namespace_id", "_acl", "collection_name")} for p in payloads]
+    if any(internals):
+        t = _infer(internals)
+        cols["_internal"] = pa.array(internals, t) if t is not None else pa.array([json.dumps(v, sort_keys=True) for v in internals], pa.utf8())
+    schema_fields = [pa.field(n, a.type) for n, a in cols.items()]
+    arrays = list(cols.values())
+    if vectors:
+        names = sorted({n for _, _, v in rows for n in v})
+        if names:
+            vf = [_vector_field(n, [v.get(n) for _, _, v in rows]) for n in names]
+            st = pa.StructArray.from_arrays([a for _, a in vf], fields=[f for f, _ in vf])
+            schema_fields.append(pa.field("_vectors", st.type))
+            arrays.append(st)
+    schema_fields.append(pa.field("_extra", pa.utf8()))
+    arrays.append(pa.array([json.dumps(e, sort_keys=True) if e else None for e in extra], pa.utf8()))
+    return pa.Table.from_arrays(arrays, schema=pa.schema(schema_fields, metadata={k: str(v) for k, v in meta.items()}))
+
+
+def collection_name(payload: dict) -> str | None:
+    i = payload.get("_internal") or {}
+    return i.get("collection_name") or payload.get("collection_id") or i.get("collection_id")
+
+
+def is_system(name: str, payload: dict) -> bool:
+    cid = str(payload.get("collection_id") or (payload.get("_internal") or {}).get("collection_id") or "")
+    return cid.startswith("mvs_bucket_") or name.startswith("_") or name.startswith("mxp_")
+
+
+def tables(ns: Namespace, at: int | None = None, vectors: bool = False, schemas: dict | None = None,
+           include_system: bool = False) -> dict[str, pa.Table]:
+    """Every collection of the namespace as an Arrow table, all read at the same commit."""
+    pin = ns.head() if at is None else at
+    groups: dict[str, list] = {}
+    for pid, p in ns.documents(at=pin).items():
+        name = collection_name(p["payload"]) or "documents"
+        if not include_system and is_system(name, p["payload"]):
+            continue
+        groups.setdefault(name, []).append((pid, p["payload"], p["vectors"]))
+    meta = {"mvs.namespace": ns.id, "mvs.commit": pin}
+    return {name: _table(rows, (schemas or {}).get(name), vectors, {**meta, "mvs.collection": name})
+            for name, rows in sorted(groups.items())}
+
+
+def table(ns: Namespace, collection: str | None = None, **kw) -> pa.Table:
+    ts = tables(ns, **kw)
+    if collection is None:
+        if len(ts) != 1:
+            raise KeyError(f"namespace {ns.id} has {len(ts)} collections ({', '.join(ts)}); name one")
+        return next(iter(ts.values()))
+    if collection not in ts:
+        raise KeyError(f"no collection {collection!r} in {ns.id} ({', '.join(ts)})")
+    return ts[collection]

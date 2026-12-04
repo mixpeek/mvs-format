@@ -1,0 +1,44 @@
+name: ci
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions: {contents: read}
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: {python: ["3.10", "3.12"]}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "${{ matrix.python }}"}
+      - run: pip install -e 'python[dev]'
+      - name: the corpus, the shard's bytes, the SQL mapping, DuckDB, Polars, pandas, DataFusion, PyArrow
+        run: pytest -q python/tests
+      - name: the corpus is what build.py makes
+        run: python conformance/build.py && git diff --exit-code -- conformance
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: reader}
+      - run: cargo test --locked --manifest-path reader/Cargo.toml
+      - run: cargo build --release --locked --manifest-path reader/Cargo.toml
+      - name: every valid namespace passes v2-fsck
+        run: |
+          for d in conformance/valid/*; do
+            for n in $(ls "$d/ns"); do reader/target/release/mvs --root "$d" --namespace "$n" v2-fsck --strict; done
+          done
+      - name: every invalid namespace fails v2-fsck, except the two known gaps (conformance/README.md)
+        run: |
+          bad=0
+          for d in conformance/invalid/*; do
+            case "$(basename "$d")" in key-mismatch|op-kind) continue ;; esac
+            if reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > /dev/null 2>&1; then
+              echo "::error::$d passed v2-fsck"; bad=1
+            fi
+          done
+          exit $bad

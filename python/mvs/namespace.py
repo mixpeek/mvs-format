@@ -1,0 +1,203 @@
+"""A namespace read at one commit, and a writer that appends commits.
+
+    import mvs
+    plane = mvs.open("s3://bucket/mvs")          # or a local directory holding ns/<id>/
+    ns = plane.namespace("ns_8b38669332")         # or plane.namespace() when there is only one
+    ns.head()                                     # the newest commit number
+    docs = ns.documents()                         # {id: {"payload": {...}, "vectors": {...}}} at the head
+    old = ns.documents(at=3)                      # as of commit 3
+
+A namespace is its current generation plus the WAL commits past that generation's frontier (spec A.1, A.4.5). This
+package reads namespaces that have no generation yet: exists.json and the WAL, which is what a new namespace is, and
+what minipeek and any writer of this package produce. A namespace with a generation (a chain/ entry) is refused with
+UnknownTag until the generation reader lands, never read as if its WAL were the whole namespace.
+"""
+
+from __future__ import annotations
+
+import json
+import secrets
+from typing import Iterator
+
+from . import wal
+from .store import Store
+from .wal import MvsError, desc, undesc
+
+
+class Plane:
+    def __init__(self, root):
+        self.store = Store(root)
+
+    def namespaces(self) -> list[str]:
+        return [n for n in self.store.list("ns/") if self.store.exists(f"ns/{n}/exists.json") or self.store.list(f"ns/{n}/wal/")]
+
+    def namespace(self, ns: str | None = None) -> "Namespace":
+        ids = self.namespaces()
+        ns = ns or getattr(self, "_only", None)
+        if ns is None:
+            if len(ids) != 1:
+                raise MvsError("NotFound", f"{self.store.uri} holds {len(ids)} namespaces ({', '.join(ids) or 'none'}); name one")
+            ns = ids[0]
+        if ns not in ids:
+            raise MvsError("NotFound", f"no namespace {ns} under {self.store.uri}/ns/")
+        return Namespace(self.store, ns)
+
+    def writer(self, ns: str, created_by: str = "mvs-format") -> "Writer":
+        return Writer(self.store, ns, created_by)
+
+
+def open(root) -> Plane:  # noqa: A001 - the package's entry point reads as mvs.open
+    """A plane root: a local directory or an fsspec URI holding ns/<id>/. A namespace prefix (ns/<id>) opens its plane."""
+    s = str(root).rstrip("/")
+    parent, _, leaf = s.rpartition("/")
+    if parent.endswith("/ns") or parent == "ns":
+        p = Plane(parent[: -len("/ns")] if parent.endswith("/ns") else ".")
+        p._only = leaf
+        return p
+    return Plane(s)
+
+
+class Namespace:
+    def __init__(self, store: Store, ns: str):
+        self.store, self.id = store, ns
+        self.prefix = f"ns/{ns}/"
+
+    def has_generation(self) -> bool:
+        return any(undesc(n) is not None for n in self.store.list(self.prefix + "chain/"))
+
+    def commit_numbers(self) -> list[int]:
+        return sorted(n for n in (undesc(x) for x in self.store.list(self.prefix + "wal/") if x.endswith(".wal")) if n is not None)
+
+    def head(self) -> int:
+        nums = self.commit_numbers()
+        return nums[-1] if nums else 0
+
+    def commits(self, after: int = 0, upto: int | None = None) -> Iterator[dict]:
+        """Commits above `after` (and at most `upto`), oldest first. A gap is refused (A.4.3 step 3)."""
+        nums = [n for n in self.commit_numbers() if n > after and (upto is None or n <= upto)]
+        for want, n in enumerate(nums, start=after + 1):
+            if n != want:
+                raise MvsError("BlockMissing", f"namespace {self.id}: commit {want} is missing below {n}")
+            yield wal.decode_commit(self.store.get(f"{self.prefix}wal/{desc(n)}.wal"), expect=n)
+
+    def documents(self, at: int | None = None) -> dict[str, dict]:
+        """Every live point at commit `at` (default: the head)."""
+        if self.has_generation():
+            raise MvsError("UnknownTag", f"namespace {self.id} has a compacted generation (chain/); reading one needs "
+                                         "the generation reader, which this package doesn't have yet")
+        if not self.store.exists(self.prefix + "exists.json") and not self.commit_numbers():
+            raise MvsError("NotFound", f"no namespace {self.id}")
+        points: dict[str, dict] = {}
+        for c in self.commits(upto=at):
+            for op in c["ops"]:
+                apply(points, op)
+        return points
+
+
+def apply(points: dict[str, dict], op: tuple) -> None:
+    """Fold one op. An upsert replaces the payload and merges vectors by name; a patch sets and unsets paths."""
+    k = op[0]
+    if k == "upsert":
+        prev = points.get(op[1])
+        vecs = {**(prev["vectors"] if prev else {}), **op[2]}
+        points[op[1]] = {"payload": op[3], "vectors": vecs}
+    elif k == "patch":
+        r = points.get(op[1])
+        if r is not None:
+            p = json.loads(json.dumps(r["payload"]))
+            for key, v in op[2].items():
+                p[key] = v
+            for path in op[3]:
+                _unset(p, path)
+            r["payload"] = p
+    elif k == "delete":
+        points.pop(op[1], None)
+    elif k == "delete_by_filter":
+        for pid in [i for i, r in points.items() if matches(r["payload"], op[1])]:
+            del points[pid]
+    elif k == "delete_namespace":
+        points.clear()
+
+
+def _unset(d: dict, path: str) -> None:
+    parts = path.split(".")
+    for p in parts[:-1]:
+        d = d.get(p) if isinstance(d, dict) else None
+        if d is None:
+            return
+    if isinstance(d, dict):
+        d.pop(parts[-1], None)
+
+
+def _get(d, path: str):
+    for p in path.split("."):
+        if not isinstance(d, dict) or p not in d:
+            return None
+        d = d[p]
+    return d
+
+
+OPS = {"eq": lambda a, b: a == b, "ne": lambda a, b: a != b, "gt": lambda a, b: a is not None and a > b,
+       "gte": lambda a, b: a is not None and a >= b, "lt": lambda a, b: a is not None and a < b,
+       "lte": lambda a, b: a is not None and a <= b, "in": lambda a, b: a in b, "nin": lambda a, b: a not in b,
+       "exists": lambda a, b: (a is not None) == bool(b)}
+
+
+def matches(doc: dict, f) -> bool:
+    """The API's filter forms a delete-by-filter carries: AND/OR/NOT, {field, operator, value}, {field, match: {value}}.
+    Anything else is refused (UnknownTag) rather than guessed."""
+    if not f:
+        return True
+    if isinstance(f, list):
+        return all(matches(doc, x) for x in f)
+    if "AND" in f:
+        return all(matches(doc, x) for x in f["AND"])
+    if "OR" in f:
+        return any(matches(doc, x) for x in f["OR"])
+    if "NOT" in f:
+        return not matches(doc, f["NOT"])
+    if "field" in f and "match" in f:
+        return _get(doc, f["field"]) == (f["match"] or {}).get("value")
+    if "field" in f:
+        op = f.get("operator", "eq")
+        if op not in OPS:
+            raise MvsError("UnknownTag", f"filter operator {op!r}")
+        try:
+            return OPS[op](_get(doc, f["field"]), f.get("value"))
+        except TypeError:
+            return False
+    raise MvsError("UnknownTag", f"filter form {sorted(f)}")
+
+
+class Writer:
+    """Appends commits to a namespace in a local directory, create-only, numbered densely from 1 (A.4.2)."""
+
+    def __init__(self, store: Store, ns: str, created_by: str = "mvs-format"):
+        if not (1 <= len(ns) <= 128 and all(c.isascii() and (c.isalnum() or c in "_-") for c in ns)):
+            raise MvsError("Invalid", f"namespace id {ns!r} is outside [A-Za-z0-9_-]{{1,128}} (A.2.3)")
+        self.store, self.id, self.ops = store, ns, []
+        self.uid = secrets.token_bytes(16)
+        store.put_if_absent(f"ns/{ns}/exists.json", json.dumps({"format": 1, "created_by": created_by}).encode())
+
+    def upsert(self, id: str, payload: dict, vectors: dict | None = None) -> "Writer":
+        self.ops.append(("upsert", str(id), dict(vectors or {}), payload))
+        return self
+
+    def patch(self, id: str, set: dict, unset: list[str] = ()) -> "Writer":
+        self.ops.append(("patch", str(id), set, list(unset)))
+        return self
+
+    def delete(self, id: str) -> "Writer":
+        self.ops.append(("delete", str(id)))
+        return self
+
+    def commit(self) -> int:
+        """Write the queued ops as one commit; returns its number."""
+        if not self.ops:
+            return Namespace(self.store, self.id).head()
+        ops, self.ops = self.ops, []
+        for _ in range(64):
+            n = Namespace(self.store, self.id).head() + 1
+            if self.store.put_if_absent(f"ns/{self.id}/wal/{desc(n)}.wal", wal.encode_commit(n, ops, self.uid)):
+                return n
+        raise MvsError("Fenced", f"namespace {self.id}: could not claim a commit number")

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mvs-format"
+version = "0.1.0"
+description = "Read, write, query and search MVS (.mvs) namespaces: the open object-storage format for vectors and documents. DuckDB, Polars, pandas, DataFusion, Ray and PyArrow, in pure Python."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Mixpeek", email = "team@mixpeek.com" }]
+keywords = ["mvs", "vector", "file-format", "object-storage", "arrow", "duckdb", "polars", "datafusion", "embeddings", "search"]
+dependencies = ["numpy>=1.24", "msgpack>=1.0", "xxhash>=3.0", "zstandard>=0.21", "pyarrow>=14"]
+
+[project.optional-dependencies]
+duckdb = ["duckdb>=1.0"]
+polars = ["polars>=0.20"]
+pandas = ["pandas>=2.0"]
+datafusion = ["datafusion>=40"]
+ray = ["ray[data]>=2.9"]
+cloud = ["fsspec>=2024.2", "s3fs", "gcsfs"]
+all = ["mvs-format[duckdb,polars,pandas,datafusion,cloud]"]
+dev = ["mvs-format[duckdb,polars,pandas,datafusion]", "pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/mixpeek/mvs-format"
+Documentation = "https://mixpeek.com/docs/vector-store/storage-format"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mvs"]

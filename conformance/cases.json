@@ -1,0 +1,47 @@
+{
+ "invalid": {
+  "digest": {
+   "expect": "DigestMismatch",
+   "why": "one body byte changed; the footer's xxh3-64 no longer matches"
+  },
+  "frame-crc": {
+   "expect": "DigestMismatch",
+   "why": "a frame's CRC-32 is wrong while the object digest is right"
+  },
+  "gap": {
+   "expect": "BlockMissing",
+   "why": "commit 2 is missing below commit 3: a hole is refused, never read as nothing"
+  },
+  "key-mismatch": {
+   "expect": "DigestMismatch",
+   "why": "commit 2's object under commit 1's key: the header's number must equal the key's"
+  },
+  "magic": {
+   "expect": "DigestMismatch",
+   "why": "the leading magic is not MVS2WAL1"
+  },
+  "op-kind": {
+   "expect": "UnknownTag",
+   "why": "op kind 9: the vocabulary is closed at 1 to 5"
+  },
+  "trailing-bytes": {
+   "expect": "DigestMismatch",
+   "why": "two bytes after the last frame"
+  },
+  "version": {
+   "expect": "UnknownTag",
+   "why": "commit object version 2: a reader refuses a version it doesn't implement"
+  }
+ },
+ "valid": {
+  "minipeek-ns_77046edabf": {
+   "why": "a namespace minipeek wrote: documents with lineage, bucket objects, deletes and rewrites, as Mixpeek's payload shape"
+  },
+  "minipeek-ns_b8ff7ad89b": {
+   "why": "a namespace minipeek wrote: documents with lineage, bucket objects, deletes and rewrites, as Mixpeek's payload shape"
+  },
+  "shard-ops": {
+   "why": "commits written by the MVS shard's encoder: every op kind, all three vector kinds, a zstd body"
+  }
+ }
+}
