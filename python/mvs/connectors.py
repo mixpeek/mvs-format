@@ -44,7 +44,13 @@ def duckdb(root, namespace: str | None = None, con=None, **kw):
     ddb = _need("duckdb", "duckdb")
     ns, ts = _tables(root, namespace, **kw)
     con = con or ddb.connect()
-    con.execute(f'CREATE SCHEMA IF NOT EXISTS "{ns.id}"')
+    views(con, ns.id, ts)
+    return con
+
+
+def views(con, schema: str, ts: dict) -> None:
+    """Register each Arrow table on a DuckDB connection and (re)create its view in main and in `schema`."""
+    con.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
     for name, t in ts.items():
         con.register(f"__mvs_{name}", t)
         cols = []
@@ -57,8 +63,7 @@ def duckdb(root, namespace: str | None = None, con=None, **kw):
             cols.append(f'"{f.name}"')
         sel = ", ".join(cols)
         con.execute(f'CREATE OR REPLACE VIEW "{name}" AS SELECT {sel} FROM "__mvs_{name}"')
-        con.execute(f'CREATE OR REPLACE VIEW "{ns.id}"."{name}" AS SELECT {sel} FROM "__mvs_{name}"')
-    return con
+        con.execute(f'CREATE OR REPLACE VIEW "{schema}"."{name}" AS SELECT {sel} FROM "__mvs_{name}"')
 
 
 def polars(root, collection: str | None = None, namespace: str | None = None, **kw):

@@ -36,6 +36,34 @@ python -m mvs check ./plane       # every commit through every check: exit 0 cle
 python -m mvs sql ./plane "SELECT * FROM notes LIMIT 5"
 ```
 
+### Looker
+
+Looker has no DuckDB dialect; it connects to DuckDB over the Postgres wire protocol with its PostgreSQL 9.5+
+dialect, as it does for MotherDuck. `mvs` gives it both halves:
+
+```bash
+pip install "mvs-format[looker] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"
+python -m mvs lookml gs://bucket/mvs --namespace ns_x --out ./lookml --connection mvs   # views and a model
+MVS_PG_PASSWORD=... python -m mvs serve gs://bucket/mvs --namespace ns_x \
+    --host 0.0.0.0 --port 5433 --password-env MVS_PG_PASSWORD --refresh 60
+```
+
+In Looker, add a connection named `mvs`: dialect PostgreSQL 9.5+, the endpoint's host and port, database `mvs`,
+any user name and the password. Put the generated files in a LookML project.
+
+- **The LookML.** A view per collection, named for it, with a field per column: numbers, strings, yes/no for
+  booleans, a time dimension group for timestamps, dates and ISO-8601 strings (`created_at`), one field per member of
+  a struct (`_internal.created_at`), lists of scalars comma separated, and other lists and JSON columns as JSON
+  text. `document_id` is the primary key, and each view has a Count measure and an explore. Vectors are left out.
+- **The endpoint** (`mvs.serve`, built on [buenavista](https://github.com/jwills/buenavista)) answers from Arrow
+  tables in its own process. After they load, DuckDB's file and network access is off and its configuration
+  locked, and only SELECT, EXPLAIN, SET and transaction statements run, so a client can read the
+  namespace and nothing else. It listens on 127.0.0.1 unless given a password. It reads one commit at start; with
+  `--refresh N` it moves to the newest commit, checked at most every N seconds. It runs in UTC, the zone MVS writes.
+  Looker's `TO_CHAR` timeframes are translated to DuckDB with sqlglot.
+- **Checked** by [`lifecycle/looker.py`](../lifecycle/looker.py): every field's explore query, through psycopg and
+  through pgjdbc (Looker's driver), equals the same grouping computed in Python from the Arrow table.
+
 ## What it reads
 
 Any v2 namespace, compacted or not ([`spec/format-v2.md`](../spec/format-v2.md) A.1). A namespace is its current

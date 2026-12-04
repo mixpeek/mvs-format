@@ -52,7 +52,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
-      - run: pip install -e 'python[duckdb,polars,pandas]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek'
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - run: pip install -e 'python[duckdb,polars,pandas,looker]' lkml 'psycopg[binary]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek'
+      - name: pgjdbc, the driver Looker connects with
+        run: |
+          curl -sfo "$RUNNER_TEMP/pgjdbc.jar" https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar
+          echo "264310fd7b2cd76738787dc0b9f7ea2e3b11adc1  $RUNNER_TEMP/pgjdbc.jar" | sha1sum -c
       - name: minipeek's namespace, live through DuckDB, Polars and pandas and exported to Parquet, equals minipeek's API
         env: {MINIPEEK_EMBEDDINGS: hash}
         run: |
@@ -60,3 +66,6 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8088/v1/namespaces > /dev/null && break; sleep 2; done
           ns=$(curl -s http://127.0.0.1:8088/v1/namespaces | python -c "import json,sys; print(json.load(sys.stdin)['results'][0]['namespace_id'])")
           python lifecycle/check.py --store "$RUNNER_TEMP/mp/mvs" --namespace "$ns" --api http://127.0.0.1:8088 --out "$RUNNER_TEMP/out"
+          echo "ns=$ns" >> "$GITHUB_ENV"
+      - name: Looker's path to minipeek's namespace, through psycopg and pgjdbc, equals Python's answer for every field
+        run: python lifecycle/looker.py --store "$RUNNER_TEMP/mp/mvs" --namespace "$ns" --jdbc "$RUNNER_TEMP/pgjdbc.jar"

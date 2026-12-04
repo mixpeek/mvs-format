@@ -10,6 +10,7 @@
 """
 
 from .connectors import daft, dataset, datafusion, duckdb, hf, pandas, polars, ray, spark, torch
+from .looker import lookml, serve
 from .namespace import Namespace, Plane, Writer, open
 from .search import search
 from .table import table, tables
@@ -17,4 +18,4 @@ from .wal import MvsError, decode_commit, encode_commit
 
 __version__ = "0.1.0"
 __all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "duckdb", "polars", "pandas",
-           "datafusion", "ray", "dataset", "daft", "hf", "spark", "torch", "MvsError", "decode_commit", "encode_commit"]
+           "datafusion", "ray", "dataset", "daft", "hf", "spark", "torch", "lookml", "serve", "MvsError", "decode_commit", "encode_commit"]
