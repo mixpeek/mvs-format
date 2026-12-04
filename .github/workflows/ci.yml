@@ -134,7 +134,10 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
-      - run: pip install -e 'python[duckdb,polars,pandas,looker]' lkml 'psycopg[binary]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek'
+      # fastapi 0.165.1's built-in telemetry calls opentelemetry-api 1.46's get_logger with arguments it does not
+      # take, so minipeek's server fails every request (minipeek's own CI too, since 12-04). Remove the pin when
+      # minipeek pins or fixes it.
+      - run: pip install -e 'python[duckdb,polars,pandas,looker]' lkml 'psycopg[binary]' 'minipeek[server] @ git+https://github.com/mixpeek/minipeek' 'fastapi<0.165'
       - name: pgjdbc, the driver Looker connects with
         run: |
           curl -fsSL --retry 4 --retry-all-errors -A "mvs-format-ci" -o "$RUNNER_TEMP/pgjdbc.jar" \
