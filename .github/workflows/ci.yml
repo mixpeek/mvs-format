@@ -32,12 +32,11 @@ jobs:
           for d in conformance/valid/*; do
             for n in $(ls "$d/ns"); do reader/target/release/mvs --root "$d" --namespace "$n" v2-fsck --strict; done
           done
-      - name: every invalid namespace fails v2-fsck
+      - name: every invalid namespace is refused as a finding (exit 1), never by a crash or a run that couldn't check (exit 2)
         run: |
           bad=0
           for d in conformance/invalid/*; do
-            if reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > /dev/null 2>&1; then
-              echo "::error::$d passed v2-fsck"; bad=1
-            fi
+            reader/target/release/mvs --root "$d" --namespace bad v2-fsck --strict > out.txt 2>&1; rc=$?
+            if [ "$rc" != 1 ]; then echo "::error::$d: v2-fsck exited $rc, want 1"; cat out.txt; bad=1; fi
           done
           exit $bad
