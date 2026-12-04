@@ -4,7 +4,7 @@ Read, write, query and search MVS namespaces in pure Python: the `.mvs` objects 
 [minipeek](https://github.com/mixpeek/minipeek) write, on a local disk or straight from object storage.
 
 ```bash
-pip install "mvs-format[duckdb] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"
+pip install "mvs-format[duckdb]"
 ```
 
 ```python
@@ -61,12 +61,12 @@ any user name and the password. Put the generated files in a LookML project.
   namespace and nothing else. It listens on 127.0.0.1 unless given a password. It reads one commit at start; with
   `--refresh N` it moves to the newest commit, checked at most every N seconds. It runs in UTC, the zone MVS writes.
   Looker's `TO_CHAR` timeframes are translated to DuckDB with sqlglot.
-- **Checked** by [`lifecycle/looker.py`](../lifecycle/looker.py): every field's explore query, through psycopg and
+- **Checked** by [`lifecycle/looker.py`](https://github.com/mixpeek/mvs-format/blob/main/lifecycle/looker.py): every field's explore query, through psycopg and
   through pgjdbc (Looker's driver), equals the same grouping computed in Python from the Arrow table.
 
 ## What it reads
 
-Any v2 namespace, compacted or not ([`spec/format-v2.md`](../spec/format-v2.md) A.1). A namespace is its current
+Any v2 namespace, compacted or not ([`spec/format-v2.md`](https://github.com/mixpeek/mvs-format/blob/main/spec/format-v2.md) A.1). A namespace is its current
 generation plus the write-ahead log past the generation's frontier.
 
 - **The log:** every commit object, checked as the spec says (magic, version, xxh3-64 digest, frame CRCs, dense
@@ -82,7 +82,7 @@ This reader shares no code with the Rust library, so it is a second, independent
 commit below the current generation's frontier is refused. A converted namespace's generation can hold rows that
 were never commits, so the log alone can't rebuild an older state.
 
-Collections become Arrow tables as [`spec/sql-tables.md`](../spec/sql-tables.md) defines:
+Collections become Arrow tables as [`spec/sql-tables.md`](https://github.com/mixpeek/mvs-format/blob/main/spec/sql-tables.md) defines:
 
 - **Columns:** `document_id`, `collection_id`, your fields at their own paths, then `metadata`, `_internal`,
   `_vectors` (when asked for) and `_extra`.
@@ -93,9 +93,9 @@ Collections become Arrow tables as [`spec/sql-tables.md`](../spec/sql-tables.md)
 ## Checked against
 
 - **The MVS shard's own encoder.** The shard wrote the commit objects in
-  [`../conformance/shard`](../conformance/shard). This package decodes every one to the same ops, and
+  [`../conformance/shard`](https://github.com/mixpeek/mvs-format/tree/main/conformance/shard). This package decodes every one to the same ops, and
   re-encodes each uncompressed one to identical bytes.
-- **The conformance corpus.** [`../conformance`](../conformance) holds namespaces from the shard and from
+- **The conformance corpus.** [`../conformance`](https://github.com/mixpeek/mvs-format/tree/main/conformance) holds namespaces from the shard and from
   minipeek, including two the shard compacted, which must read as their `expected.json` says. It also holds eight broken namespaces, each refused
   with the error code `cases.json` names. `reader/`, Mixpeek's Rust validator, runs on the same corpus.
 - **The engines.** DuckDB, Polars, pandas, DataFusion, PyArrow datasets, Daft and Hugging Face datasets each answer

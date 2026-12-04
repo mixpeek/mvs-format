@@ -1,0 +1,20 @@
+name: publish
+# Publishes python/ (mvs-format) to PyPI with trusted publishing: no token is stored anywhere. PyPI must list this
+# repository and this workflow file as the project's (pending) trusted publisher, environment "pypi".
+on:
+  release: {types: [published]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions: {id-token: write, contents: read}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install build twine && python -m build python --outdir dist && twine check dist/*
+      - run: pip install -e 'python[dev]' && pytest -q python/tests
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with: {packages-dir: dist}
