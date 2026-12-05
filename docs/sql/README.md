@@ -16,6 +16,7 @@ rank with SQL.
 | ClickHouse | the `postgresql()` table function or `PostgreSQL` table engine against `mvs-postgres` | no | [clickhouse.md](clickhouse.md) |
 | DataFusion, Polars, pandas, Spark, Ray, Daft | in process from Python | in DataFusion and Spark through SQL arrays | [../integrations.md](../integrations.md) |
 | psql, DBeaver, Metabase, Superset, Grafana, Tableau, any Postgres driver | connect to `mvs-postgres` as to any Postgres | pgvector operators | [postgres.md](postgres.md) |
+| A Mixpeek namespace | `mvs-postgres` with `MIXPEEK_API` and `MIXPEEK_NAMESPACES`, through Mixpeek's SQL endpoint with your key | in Mixpeek retrievers | [postgres.md](postgres.md#a-mixpeek-namespace) |
 | Looker | `python -m mvs serve` (Postgres wire) and generated LookML | no | [../../python/mvs/looker.py](../../python/mvs/looker.py) |
 
 Not covered: Snowflake and BigQuery read only their own storage, Parquet and Iceberg, so reaching MVS from them
@@ -75,6 +76,7 @@ working without it.
 size it like a working set: a few million rows on a normal instance. Filters run in Postgres after the read; pushing
 them into MVS's indexes is next.
 
-**Does this work with Mixpeek?** Mixpeek stores every namespace in MVS. A namespace on a dedicated plane whose bucket
-is yours can be read this way today. Exports in the MVS format (`POST /v1/collections/{id}/export`,
+**Does this work with Mixpeek?** Yes, three ways. `mvs-postgres` serves a Mixpeek namespace through Mixpeek's SQL
+endpoint with your key ([postgres.md](postgres.md#a-mixpeek-namespace)). A namespace on a dedicated plane whose
+bucket is yours is read in place like any plane. Exports in the MVS format (`POST /v1/collections/{id}/export`,
 `"export_format": "mvs"`) unpack into a plane this reads.

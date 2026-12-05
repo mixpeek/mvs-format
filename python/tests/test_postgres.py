@@ -66,5 +66,5 @@ def test_ddl_quotes_names_and_fixes_the_path(tmp_path):
 
 def test_only_the_owner_can_name_a_path():
     revoked = [s for s in postgres.INSTALL if s.startswith("REVOKE")]
-    assert {s.split("FUNCTION ")[1].split("(")[0] for s in revoked} == {"mvs.attach", "mvs.namespaces", "mvs.grant_reader"}
+    assert {s.split("FUNCTION ")[1].split("(")[0] for s in revoked} == {"mvs.attach", "mvs.attach_mixpeek", "mvs.namespaces", "mvs.grant_reader"}
     assert all(s.endswith("FROM PUBLIC") for s in revoked)

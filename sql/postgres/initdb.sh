@@ -17,6 +17,14 @@ SELECT count(*) AS statements FROM (
 ) s;
 SQL
 fi
+if [ -n "${MIXPEEK_API:-}" ] && [ -n "${MIXPEEK_NAMESPACES:-}" ]; then
+  # Mixpeek namespaces, read through the API's SQL endpoint with MIXPEEK_API_KEY from this server's environment
+  "${psql[@]}" -v api="$MIXPEEK_API" -v names="$MIXPEEK_NAMESPACES" <<'SQL'
+SELECT count(*) AS statements FROM (
+  SELECT mvs.attach_mixpeek(:'api', ns, NULL) FROM unnest(string_to_array(:'names', ',')) AS ns
+) s;
+SQL
+fi
 if [ -n "${MVS_READER_PASSWORD:-}" ]; then
   "${psql[@]}" -v pw="$MVS_READER_PASSWORD" <<'SQL'
 CREATE ROLE mvs_reader LOGIN PASSWORD :'pw';

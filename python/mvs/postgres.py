@@ -220,12 +220,91 @@ for r in plpy.execute(\"SELECT nspname FROM pg_namespace WHERE obj_description(o
     plpy.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA {s} TO {q}")
 plpy.execute(f"ALTER ROLE {q} SET default_transaction_read_only = on")
 $f$""",
+    """CREATE OR REPLACE FUNCTION mvs.attach_mixpeek(api text, namespace text, schema_name text DEFAULT NULL)
+RETURNS SETOF text LANGUAGE plpython3u AS $f$
+import mvs.postgres
+for st in mvs.postgres.mixpeek_ddl(api, namespace, schema_name):
+    plpy.execute(st)
+    yield st.split(" AS ")[0][:200]
+$f$""",
+    "REVOKE EXECUTE ON FUNCTION mvs.attach_mixpeek(text, text, text) FROM PUBLIC",
     # attach and namespaces take a path or URL: only the owner may call them, so a reader cannot make the server read
     # anything other than the namespaces already attached.
     "REVOKE EXECUTE ON FUNCTION mvs.attach(text, text, text) FROM PUBLIC",
     "REVOKE EXECUTE ON FUNCTION mvs.namespaces(text) FROM PUBLIC",
     "REVOKE EXECUTE ON FUNCTION mvs.grant_reader(text) FROM PUBLIC",
 ]
+
+
+# --- a Mixpeek namespace, through its SQL endpoint ------------------------------------------------------------
+#
+# Mixpeek keeps every namespace in MVS. Its API answers `POST /v1/namespaces/{id}/sql` with the rows the caller's key
+# may read, so a view here asks the API instead of reading objects: Mixpeek applies the key's collection scope and
+# each document's access list, and nothing is kept in Postgres. The key comes from MIXPEEK_API_KEY in the server's
+# environment and never appears in SQL.
+
+MIXPEEK_ROWS = 10_000  # the endpoint's most rows per statement; a table with more is refused, never cut short
+
+_DUCK_TO_PG = {"VARCHAR": "text", "BIGINT": "bigint", "INTEGER": "bigint", "SMALLINT": "bigint", "TINYINT": "bigint",
+               "HUGEINT": "numeric", "UBIGINT": "numeric", "DOUBLE": "double precision", "FLOAT": "double precision",
+               "BOOLEAN": "boolean", "DATE": "date", "TIMESTAMP": "timestamp", "TIMESTAMP WITH TIME ZONE": "timestamptz",
+               "DECIMAL": "numeric"}
+
+
+def _mixpeek_sql(api: str, namespace: str, query: str) -> dict:
+    import os
+    import urllib.request
+
+    key = os.environ.get("MIXPEEK_API_KEY")
+    if not key:
+        raise RuntimeError("MIXPEEK_API_KEY is not set in the Postgres server's environment")
+    req = urllib.request.Request(
+        f"{api.rstrip('/')}/v1/namespaces/{namespace}/sql", method="POST",
+        data=json.dumps({"query": query, "max_rows": MIXPEEK_ROWS}).encode(),
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Mixpeek answered {e.code}: {e.read()[:500].decode(errors='replace')}") from None
+
+
+def mixpeek_rows(api: str, namespace: str, table: str, columns: list[tuple[str, str]]):
+    """A Mixpeek collection's rows, for its view's function."""
+    r = _mixpeek_sql(api, namespace, f"SELECT * FROM {ident(table)}")
+    if r.get("truncated"):
+        raise RuntimeError(f"{table} has more than {MIXPEEK_ROWS:,} rows; query it through the endpoint with a filter")
+    names = [c["name"] for c in r["columns"]]
+    out = []
+    for row in r["rows"]:
+        d = dict(zip(names, row))
+        out.append({c: (json.dumps(d.get(c)) if t == "jsonb" and d.get(c) is not None and not isinstance(d.get(c), str)
+                        else d.get(c)) for c, t in columns})
+    return out
+
+
+def mixpeek_ddl(api: str, namespace: str, schema: str | None = None) -> list[str]:
+    """One view per collection the key can read, over a function that asks Mixpeek's SQL endpoint."""
+    cols = _mixpeek_sql(api, namespace, "SELECT table_name, column_name, data_type, description FROM sql_columns")["rows"]
+    tabs = dict(_mixpeek_sql(api, namespace, "SELECT table_name, description FROM sql_tables")["rows"])
+    s = ident(schema or namespace)
+    out = [f"CREATE SCHEMA IF NOT EXISTS {s}",
+           f"COMMENT ON SCHEMA {s} IS {literal(f'MVS namespace {namespace} in Mixpeek ({api}), read through its SQL endpoint with the server key. One view per collection.')}"]
+    by: dict[str, list] = {}
+    for t, c, typ, d in cols:
+        by.setdefault(t, []).append((c, _DUCK_TO_PG.get(typ.split("(")[0], "jsonb"), d))
+    for t, cs in by.items():
+        fn = f"{s}.{ident('_mvs_' + t)}"
+        sig = ", ".join(f"{ident(c)} {typ}" for c, typ, _ in cs)
+        body = (f"import mvs.postgres\nreturn mvs.postgres.mixpeek_rows({api!r}, {namespace!r}, {t!r}, "
+                f"{[(c, typ) for c, typ, _ in cs]!r})")
+        out.append(f"CREATE OR REPLACE FUNCTION {fn}() RETURNS TABLE ({sig}) LANGUAGE plpython3u VOLATILE AS {literal(body)}")
+        out.append(f"CREATE OR REPLACE VIEW {s}.{ident(t)} AS SELECT * FROM {fn}()")
+        out.append(f"COMMENT ON VIEW {s}.{ident(t)} IS {literal(tabs.get(t) or t)}")
+        for c, _, d in cs:
+            if d:
+                out.append(f"COMMENT ON COLUMN {s}.{ident(t)}.{ident(c)} IS {literal(d)}")
+    return out
 
 
 def install(plpy) -> None:

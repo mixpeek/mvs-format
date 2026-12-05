@@ -51,6 +51,26 @@ SELECT mvs.attach('gs://bucket/mvs', 'ns_...', 'products');
 SELECT mvs.grant_reader('analyst');
 ```
 
+## A Mixpeek namespace
+
+Mixpeek stores every namespace in MVS and answers SQL over it at `POST /v1/namespaces/{namespace}/sql`, applying
+your key's collection scope and each document's access list (on the hosted API once its security review is
+done; a standalone or dedicated Mixpeek turns it on with `NAMESPACE_SQL_ENABLED=1`). `mvs-postgres` can serve a Mixpeek namespace through
+that endpoint, so every engine on this page reaches it:
+
+```bash
+docker run -d --name mvs-postgres -p 5432:5432 \
+  -e POSTGRES_PASSWORD=change-me -e MVS_READER_PASSWORD=reader-secret \
+  -e MIXPEEK_API=https://api.mixpeek.com -e MIXPEEK_NAMESPACES=ns_... \
+  -e MIXPEEK_API_KEY \
+  mvs-postgres
+```
+
+The key is read from the server's environment (`-e MIXPEEK_API_KEY` passes yours without putting it on the command
+line) and never appears in SQL. Each query asks Mixpeek, so Postgres keeps no copy and sees what the key may see.
+A collection with more than 10,000 rows is refused with that limit named rather than cut short; query it through the
+endpoint with a filter. Or in SQL: `SELECT mvs.attach_mixpeek('https://api.mixpeek.com', 'ns_...')`.
+
 ## From a managed Postgres
 
 RDS, Aurora, Cloud SQL, AlloyDB, Azure Database, Supabase and Neon don't allow PL/Python, but all of them allow

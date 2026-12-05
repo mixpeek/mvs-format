@@ -17,6 +17,8 @@ Spec versions (2.0-draft) are separate from package versions.
   collection with pgvector columns and a comment on every column; `python -m mvs postgres` prints the SQL for your
   own server. Through it, `postgres_fdw` (managed Postgres), Trino, ClickHouse and DuckDB read MVS too.
 - `sql/e2e.py` and a CI job: every engine in `docs/sql/` answers the same checks as the Python reader.
+- `mvs-postgres` serves a Mixpeek namespace through Mixpeek's SQL endpoint (`MIXPEEK_API`, `MIXPEEK_NAMESPACES`,
+  `mvs.attach_mixpeek`), and `sql/e2e.py --mixpeek` checks every engine against the endpoint's answers.
 
 ### Fixed
 

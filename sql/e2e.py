@@ -13,7 +13,13 @@ DuckDB in process (mvs.duckdb) reads PLANE directly. Every engine answers the sa
 - nearest: the 5 nearest documents to one document's vector, by cosine distance, where the engine has a vector type
 
 and each answer must equal what mvs.tables gives for the same commit. Exit 0 when every check passes, 1 when any
-fails. Containers run with host networking on ports 15432 to 15436 and 18080 and are removed at the end unless
+fails.
+
+    python sql/e2e.py --mixpeek http://127.0.0.1:8000 --env credentials.env --namespace ns_...
+
+reads a Mixpeek namespace instead: mvs-postgres attaches it through the API's SQL endpoint (MIXPEEK_API_KEY from the
+--env file goes into the container's environment and nowhere else), the expected answers are the endpoint's own, and
+the in-process DuckDB engine is skipped. Containers run with host networking on ports 15432 to 15436 and 18080 and are removed at the end unless
 --keep. Needs Docker and `pip install "mvs-format[duckdb,postgres]" psycopg[binary]`.
 """
 
@@ -88,13 +94,46 @@ def expected(plane: str, namespace: str | None):
     return ns.id, out
 
 
+def expected_mixpeek(api: str, namespace: str, key: str):
+    import urllib.request
+
+    def sql(q):
+        req = urllib.request.Request(f"{api.rstrip('/')}/v1/namespaces/{namespace}/sql", method="POST",
+                                     data=json.dumps({"query": q, "max_rows": 10000}).encode(),
+                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return json.loads(r.read())["rows"]
+
+    out = {}
+    for (t,) in sql("SELECT table_name FROM sql_tables ORDER BY 1"):
+        q = '"' + t.replace('"', '""') + '"'
+        out[t] = {"rows": sql(f"SELECT count(*) FROM {q}")[0][0],
+                  "ids": [r[0] for r in sql(f"SELECT document_id FROM {q} ORDER BY document_id LIMIT 5")]}
+    return namespace, out
+
+
+def env_file(path: str) -> dict:
+    out = {}
+    for line in open(path):
+        if "=" in line and not line.lstrip().startswith("#"):
+            k, v = line.strip().split("=", 1)
+            out[k] = v
+    return out
+
+
 # --- engines ------------------------------------------------------------------------------------------------
 
 
-def start(plane: str, keep: bool):
+def start(plane: str | None, keep: bool, mixpeek: tuple[str, str, str] | None = None):
     sh("docker", "build", "-q", "-f", str(REPO / "sql/postgres/Dockerfile"), "-t", "mvs-postgres:e2e", str(REPO))
-    docker_run("pg", "-e", f"POSTGRES_PASSWORD={PW}", "-e", f"PGPORT={PG_PORT}", "-e", "MVS_ROOT=/data",
-               "-e", f"MVS_READER_PASSWORD={PW}", "-v", f"{os.path.abspath(plane)}:/data:ro", "mvs-postgres:e2e")
+    if mixpeek:
+        api, namespace, key = mixpeek
+        source = ["-e", f"MIXPEEK_API={api}", "-e", f"MIXPEEK_NAMESPACES={namespace}", "-e", "MIXPEEK_API_KEY"]
+        os.environ["MIXPEEK_API_KEY"] = key  # docker -e NAME passes the value from this environment, off the command line
+    else:
+        source = ["-e", "MVS_ROOT=/data", "-v", f"{os.path.abspath(plane)}:/data:ro"]
+    docker_run("pg", "-e", f"POSTGRES_PASSWORD={PW}", "-e", f"PGPORT={PG_PORT}", "-e", f"MVS_READER_PASSWORD={PW}",
+               *source, "mvs-postgres:e2e")
     docker_run("fdw", "-e", f"POSTGRES_PASSWORD={PW}", "-e", f"PGPORT={FDW_PORT}", "pgvector/pgvector:pg17")
     cfg = Path(os.environ.get("TMPDIR", "/tmp")) / f"{PREFIX}trino"
     cfg.mkdir(parents=True, exist_ok=True)
@@ -172,11 +211,12 @@ def compare(check: str, got, e: dict):
     return got == want, got, want
 
 
-def run(plane: str, namespace: str | None, keep: bool) -> dict:
-    ns_id, exp = expected(plane, namespace)
+def run(plane: str | None, namespace: str | None, keep: bool, mixpeek: tuple[str, str, str] | None = None) -> dict:
+    ns_id, exp = expected_mixpeek(*mixpeek) if mixpeek else expected(plane, namespace)
     schema = ns_id
-    results: dict = {"namespace": ns_id, "collections": {k: v["rows"] for k, v in exp.items()}, "engines": {}}
-    start(plane, keep)
+    results: dict = {"namespace": ns_id, "source": mixpeek[0] if mixpeek else plane,
+                     "collections": {k: v["rows"] for k, v in exp.items()}, "engines": {}}
+    start(plane, keep, mixpeek)
     try:
         wait(lambda: pg(PG_PORT, "mvs_reader").execute("SELECT 1"), "mvs-postgres")
         wait(lambda: pg(FDW_PORT).execute("SELECT 1"), "postgres (fdw client)")
@@ -228,8 +268,9 @@ def run(plane: str, namespace: str | None, keep: bool) -> dict:
             "trino (postgresql connector)": (via_trino(), f'mvs."{schema}"', None),
             "clickhouse (postgresql table function)": (via_ch(), None, None),
             "duckdb (postgres extension)": (via_duckdb_pg(), f'pg."{schema}"', duckpg_vec),
-            "duckdb (in process, mvs.duckdb)": (via_duckdb(), ident(schema), duck_vec),
         }
+        if not mixpeek:
+            engines["duckdb (in process, mvs.duckdb)"] = (via_duckdb(), ident(schema), duck_vec)
         for engine, (q, sch, vec) in engines.items():
             res = {}
             for table, e in exp.items():
@@ -255,12 +296,17 @@ def run(plane: str, namespace: str | None, keep: bool) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("plane")
+    ap.add_argument("plane", nargs="?")
     ap.add_argument("--namespace")
+    ap.add_argument("--mixpeek", help="a Mixpeek API base URL: read --namespace there through its SQL endpoint")
+    ap.add_argument("--env", help="a file with MIXPEEK_API_KEY=... for --mixpeek")
     ap.add_argument("--out")
     ap.add_argument("--keep", action="store_true", help="leave the containers running")
     a = ap.parse_args(argv)
-    r = run(a.plane, a.namespace, a.keep)
+    if bool(a.plane) == bool(a.mixpeek):
+        ap.error("give a PLANE, or --mixpeek with --env and --namespace")
+    mixpeek = (a.mixpeek, a.namespace, env_file(a.env)["MIXPEEK_API_KEY"]) if a.mixpeek else None
+    r = run(a.plane, a.namespace, a.keep, mixpeek)
     bad = 0
     for engine, res in r["engines"].items():
         fails = [k for k, v in res.items() if not v["ok"]]
