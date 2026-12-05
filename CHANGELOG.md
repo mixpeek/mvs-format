@@ -6,6 +6,14 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+### Added
+
+- `index/`, `mvs-index`: builds, appends to and searches v2 generations on a local disk or S3 with no server; the
+  MVS shard's index code now lives here.
+- `rq4` codes (spec B.4.6) and optional code copies, numeric code columns and footer copies (B.7.9), each read
+  and verified by the Python reader too (`mvs.accel.verify`, run by `python -m mvs check`).
+- `bench/`: a reproducible comparison with Lance, Parquet, Iceberg, Vortex and Arrow IPC.
+
 ### Changed
 
 - pyarrow is optional. `pip install mvs-format` installs the reader, the writer, exact search and

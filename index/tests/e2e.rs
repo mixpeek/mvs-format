@@ -132,3 +132,48 @@ fn build_search_filter_append() {
     let wal_key = format!("ns/ns_e2e/wal/{}.wal", mvs_index::v2::keys::desc(2));
     assert!(store.put_if_absent(&wal_key, vec![0]).is_err());
 }
+
+/// A generation may carry a keyword directory from an earlier one, under that generation's directory (spec A.2.2).
+/// The reader reads it at meta.json's key after missing it at the key this generation's id names.
+#[test]
+fn a_carried_directory_is_read_at_meta_json_key() {
+    use mvs_index::v2::segment::{ChainEntry, GenerationMeta, ObjRef};
+    use xxhash_rust::xxh3::xxh3_64;
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().to_str().unwrap()).unwrap();
+    let rows: Vec<Row> = (0..1_200).map(row).collect();
+    let opts = BuildOpts { keyword: vec!["label".into()], partition_rows: 400, ..Default::default() };
+    build(&store, "ns_carry", (0..1_200).map(row).collect(), &opts).unwrap();
+    let q = vector(77_000);
+    let all = Params { k: 10, budget: u64::MAX / 2, rerank: 1_200, ..Default::default() };
+    let f = Filter::Eq { field: "label".into(), value: "rare".into() };
+    let before = search(&store, "ns_carry", "e", &q, Some(&f), &all).unwrap();
+
+    // Move the directory and its copy directory to an earlier generation's keys and repoint meta.json and the
+    // chain entry at them, as a carrying writer would have written it.
+    let chain = store.list("ns/ns_carry/chain/").unwrap();
+    let mut entry = ChainEntry::decode(&store.get(&chain[0]).unwrap()).unwrap();
+    let mut meta = GenerationMeta::decode(&store.get(&entry.meta.key).unwrap()).unwrap();
+    let part = meta.postings.get_mut("label").unwrap().parts.get_mut("e").unwrap();
+    let mv = |o: &mut ObjRef| {
+        let b = store.get(&o.key).unwrap();
+        let key = o.key.replace(&format!("/gen/{}/", meta.gen_id.0), "/gen/g-older/");
+        store.put(&key, b).unwrap();
+        o.key = key;
+    };
+    mv(part.dir.as_mut().unwrap());
+    mv(&mut part.copies.as_mut().unwrap().dir);
+    let old_dir = format!("ns/ns_carry/gen/{}/rr/e/attr/label.dir", meta.gen_id.0);
+    std::fs::remove_file(dir.path().join(&old_dir)).unwrap();
+    std::fs::remove_file(dir.path().join(old_dir.replace(".dir", ".qdir"))).unwrap();
+    let mb = meta.encode().unwrap();
+    entry.meta.size = mb.len() as u64;
+    entry.meta.xxh3 = xxh3_64(&mb);
+    store.put(&entry.meta.key, mb).unwrap();
+    store.put(&chain[0], entry.encode().unwrap()).unwrap();
+
+    let after = search(&store, "ns_carry", "e", &q, Some(&f), &all).unwrap();
+    assert_eq!(ids(&after), ids(&before));
+    assert_eq!(ids(&after), exact(&rows, &q, 10, |r| r.payload["label"] == "rare"));
+    assert_eq!(after.reads.waves, before.reads.waves + 1, "one wave for the carried directories");
+}

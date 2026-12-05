@@ -288,17 +288,36 @@ pub fn search_at(
             .with_context(|| format!("{fname} is not posted under {field}"))?;
         match (f, part.kind) {
             (Filter::Eq { value, .. }, PostingsKind::Keyword) => {
+                // Wave A read these at the keys this generation's id names. A generation that carried them from
+                // an earlier one names them elsewhere: then they are read at meta.json's keys, one wave later.
                 let d = part.dir.as_ref().context("keyword part without a directory")?;
-                let db = extra[0].as_ref().context("the keyword directory is missing")?;
-                ensure!(digest_ok(db, d), "keyword directory digest");
-                let copied = match (&part.copies, &extra[1]) {
+                let q = part.copies.as_ref().map(|c| &c.dir);
+                let mut db = extra[0].clone().filter(|b| digest_ok(b, d));
+                let mut qb = match q {
+                    Some(q) => extra[1].clone().filter(|b| digest_ok(b, q)),
+                    None => None,
+                };
+                let late: Vec<&crate::v2::segment::ObjRef> =
+                    [(db.is_none()).then_some(d), q.filter(|_| qb.is_none())].into_iter().flatten().collect();
+                if !late.is_empty() {
+                    let got = store.get_ranges(&late.iter().map(|o| (o.key.clone(), 0, u64::MAX)).collect::<Vec<_>>())?;
+                    for (o, b) in late.iter().zip(got) {
+                        ensure!(digest_ok(&b, o), "{}: digest", o.key);
+                        if std::ptr::eq(*o, d) {
+                            db = Some(b);
+                        } else {
+                            qb = Some(b);
+                        }
+                    }
+                }
+                let db = db.context("the keyword directory")?;
+                let copied = match (&part.copies, &qb) {
                     (Some(c), Some(qb)) => {
-                        ensure!(digest_ok(qb, &c.dir), "code copy directory digest");
                         format::decode_attr_dir(qb)?.into_iter().find(|v| &v.value == value).map(|v| (c.body.key.clone(), v))
                     }
                     _ => None,
                 };
-                plan = match (format::decode_attr_dir(db)?.into_iter().find(|v| &v.value == value), copied) {
+                plan = match (format::decode_attr_dir(&db)?.into_iter().find(|v| &v.value == value), copied) {
                     (None, _) => Plan::Empty,
                     // A copy no larger than the code budget is read whole: every row of the value, estimated.
                     (Some(_), Some((key, v))) if v.region_len <= budget => {
@@ -313,11 +332,10 @@ pub fn search_at(
                 let ft = part.footer.as_ref().context("numeric part without a footer")?;
                 let cond = postings::Condition::Range { lo: gte.map(|v| (v, true)), hi: lt.map(|v| (v, false)) };
                 // The code column's page table, when the part has one and it was read.
+                // Read beside meta.json at the key this generation's id names; one carried from an earlier
+                // generation is not used (the pages are read and probed instead).
                 column = match (&part.copies, &extra[1]) {
-                    (Some(c), Some(qb)) => {
-                        ensure!(digest_ok(qb, &c.dir), "code column directory digest");
-                        Some((c.body.key.clone(), decode_column_dir(qb)?))
-                    }
+                    (Some(c), Some(qb)) if digest_ok(qb, &c.dir) => Some((c.body.key.clone(), decode_column_dir(qb)?)),
                     _ => None,
                 };
                 match &extra[0] {

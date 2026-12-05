@@ -68,6 +68,12 @@ def main(argv=None) -> int:
                 try:
                     h, n = ns.setsum()
                     print(f"{nid}: {ns.head()} commits, {n} ops, every check passed; WAL running setsum {h}")
+                    from .accel import verify
+
+                    problems = verify(ns)
+                    for pr in problems:
+                        print(f"{nid}: {pr}")
+                    bad += bool(problems)
                 except MvsError as e:
                     bad += 1
                     print(f"{nid}: {e}")

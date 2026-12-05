@@ -1,0 +1,199 @@
+{
+  "format": 1,
+  "namespace": "ns_rq4conf",
+  "gen_id": "g-18446744073709551615-0024445f",
+  "frontier": 0,
+  "prev": null,
+  "fields": {
+    "e": {
+      "ordinal": 0,
+      "dim": 64,
+      "metric": 0,
+      "tags": {
+        "attr": "sq4",
+        "centroids": "i8",
+        "cluster_size": "400",
+        "codes": "rq4",
+        "layout": "range_read",
+        "layout_version": "1",
+        "rerank": "f16"
+      },
+      "head": {
+        "key": "ns/ns_rq4conf/gen/g-18446744073709551615-0024445f/rr/e/head.bin",
+        "size": 611,
+        "xxh3": 11728251267161566011
+      },
+      "objects": 2,
+      "clusters": 2,
+      "rows": 600
+    }
+  },
+  "payload_runs": [
+    {
+      "kind": "payload",
+      "level": 0,
+      "frontier": 0,
+      "obj": {
+        "key": "ns/ns_rq4conf/blobs/pay/0-g-18446744073709551615-0024445f.pst",
+        "size": 48434,
+        "xxh3": 15295992485675018597
+      },
+      "footer": {
+        "key": "ns/ns_rq4conf/blobs/pay/0-g-18446744073709551615-0024445f.pst",
+        "off": 48298,
+        "len": 116,
+        "xxh3": 17726867028727140397
+      },
+      "pages": 3,
+      "rows": 600,
+      "first_id": "d000",
+      "last_id": "d599"
+    }
+  ],
+  "id_runs": [
+    {
+      "kind": "ids",
+      "level": 0,
+      "frontier": 0,
+      "obj": {
+        "key": "ns/ns_rq4conf/blobs/ids/0-g-18446744073709551615-0024445f.idx",
+        "size": 17530,
+        "xxh3": 13845842127324803550
+      },
+      "footer": {
+        "key": "ns/ns_rq4conf/blobs/ids/0-g-18446744073709551615-0024445f.idx",
+        "off": 17424,
+        "len": 86,
+        "xxh3": 17403195906370541973
+      },
+      "pages": 2,
+      "rows": 600,
+      "first_id": "d000",
+      "last_id": "d599"
+    }
+  ],
+  "postings": {
+    "label": {
+      "parts": {
+        "e": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_rq4conf/gen/g-18446744073709551615-0024445f/rr/e/attr/label.dir",
+            "size": 137,
+            "xxh3": 4499166202806770280
+          },
+          "body": {
+            "key": "ns/ns_rq4conf/blobs/rr/e/attr/label-g-18446744073709551615-0024445f.bin",
+            "size": 4936,
+            "xxh3": 16410974771366689031
+          },
+          "footer": {
+            "key": "ns/ns_rq4conf/blobs/rr/e/attr/label-g-18446744073709551615-0024445f.bin",
+            "off": 4840,
+            "len": 76,
+            "xxh3": 1309733532739588127
+          },
+          "values": 3,
+          "copies": {
+            "dir": {
+              "key": "ns/ns_rq4conf/gen/g-18446744073709551615-0024445f/rr/e/attr/label.qdir",
+              "size": 58,
+              "xxh3": 111479018336993123
+            },
+            "body": {
+              "key": "ns/ns_rq4conf/blobs/rr/e/attr/label-g-18446744073709551615-0024445f.qcp",
+              "size": 1048,
+              "xxh3": 18431143722337761369
+            },
+            "values": 1,
+            "rows": 20
+          }
+        }
+      }
+    },
+    "n": {
+      "parts": {
+        "e": {
+          "kind": "numeric",
+          "body": {
+            "key": "ns/ns_rq4conf/blobs/rr/e/num/n-g-18446744073709551615-0024445f.bin",
+            "size": 9728,
+            "xxh3": 14730394041648815399
+          },
+          "footer": {
+            "key": "ns/ns_rq4conf/blobs/rr/e/num/n-g-18446744073709551615-0024445f.bin",
+            "off": 9620,
+            "len": 88,
+            "xxh3": 17300995106087376557
+          },
+          "values": 600,
+          "copies": {
+            "dir": {
+              "key": "ns/ns_rq4conf/gen/g-18446744073709551615-0024445f/rr/e/attr/n.qdir",
+              "size": 32,
+              "xxh3": 9520741068945609071
+            },
+            "body": {
+              "key": "ns/ns_rq4conf/blobs/rr/e/attr/n-g-18446744073709551615-0024445f.qcp",
+              "size": 26404,
+              "xxh3": 14352890684027469903
+            },
+            "values": 1,
+            "rows": 600
+          }
+        }
+      }
+    }
+  },
+  "bm25": {},
+  "blobs": [
+    [
+      "ns/ns_rq4conf/blobs/ids/0-g-18446744073709551615-0024445f.idx",
+      17530,
+      13845842127324803550
+    ],
+    [
+      "ns/ns_rq4conf/blobs/pay/0-g-18446744073709551615-0024445f.pst",
+      48434,
+      15295992485675018597
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/000000-g-18446744073709551615-0024445f.blk",
+      58524,
+      1769252361254204351
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/000001-g-18446744073709551615-0024445f.blk",
+      53316,
+      5482337295799539595
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/attr/label-g-18446744073709551615-0024445f.bin",
+      4936,
+      16410974771366689031
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/attr/label-g-18446744073709551615-0024445f.qcp",
+      1048,
+      18431143722337761369
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/attr/n-g-18446744073709551615-0024445f.qcp",
+      26404,
+      14352890684027469903
+    ],
+    [
+      "ns/ns_rq4conf/blobs/rr/e/num/n-g-18446744073709551615-0024445f.bin",
+      9728,
+      14730394041648815399
+    ]
+  ],
+  "counts": {
+    "rows": 600,
+    "per_field": {
+      "e": 600
+    }
+  },
+  "wal_setsum": "0000000000000000000000000000000000000000000000000000000000000000",
+  "wal_ops": 0
+}

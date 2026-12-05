@@ -104,10 +104,10 @@ impl Store {
             match r {
                 Ok(_) => Ok(()),
                 Err(e) if e.kind() == opendal::ErrorKind::ConditionNotMatch => {
-                    anyhow::bail!("{key} exists: a commit with this number was written first")
+                    anyhow::bail!("{key} exists: another writer created it first")
                 }
                 Err(e) if e.kind() == opendal::ErrorKind::Unsupported => {
-                    anyhow::ensure!(!self.op.exists(&path).await?, "{key} exists: a commit with this number was written first");
+                    anyhow::ensure!(!self.op.exists(&path).await?, "{key} exists: another writer created it first");
                     self.op.write(&path, bytes).await.map(|_| ()).map_err(Into::into)
                 }
                 Err(e) => Err(anyhow::Error::from(e).context(format!("PUT {key}"))),

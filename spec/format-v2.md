@@ -90,9 +90,12 @@ P/gen/<gen_id>/meta.json                          generation descriptor, create-
 P/gen/<gen_id>/rr/<field>/head.bin                vector head (MVS_RRH1, part 2)
 P/gen/<gen_id>/rr/<field>/fine.bin                fine rows of a two-level head (part 2)
 P/gen/<gen_id>/rr/<field>/attr/<attr>.dir         keyword postings directory (MVS_RRD1, part 2)
+P/gen/<gen_id>/rr/<field>/attr/<attr>.qdir        code-copy directory or code-column page table (B.7.9), optional
+P/gen/<gen_id>/rr/<field>/num/<attr>.foot         copy of a numeric postings footer (B.7.9), optional
 P/blobs/rr/<field>/<pid:06>-<gen_id>.blk          cluster object (MVS_RRC2, part 2)
 P/blobs/rr/<field>/attr/<attr>-<gen_id>.bin       postings body (MVS_RRK1 and others, part 2)
 P/blobs/rr/<field>/num/<attr>-<gen_id>.bin        numeric postings (MVS_RRN1, part 2)
+P/blobs/rr/<field>/attr/<attr>-<gen_id>.qcp       code copies or code column body (B.7.9), optional
 P/blobs/rr/<field>/delta/<pid:06>-<gen_id>.rrx    delta sidecar (MVS_RRX1, part 2)
 P/blobs/bm25/<field>/<gen_id>/<file>              one tantivy file (part 2)
 P/blobs/pay/<level>-<gen_id>[.<part>].pst         payload run (MVS_PST2, part 2)
@@ -116,7 +119,11 @@ it. One `P/gen/<gen_id>/` member is carried too: a keyword postings
 directory (`attr/<attr>.dir`) whose part a later generation carries unchanged
 is named by that generation in place, under the directory of the generation
 that wrote it, and is not copied. A reader MUST take every member's key from
-`meta.json`, never derive it from the generation id. A collector MUST keep a
+`meta.json`, never derive it from the generation id. A reader MAY read a
+member at the key its own generation id names in the same round trip as
+`meta.json`, to save one, provided it then checks those bytes against
+`meta.json`'s reference and, when they differ or the key is absent, reads the
+member at the referenced key instead. A collector MUST keep a
 generation's directory while any retained generation, of this namespace or
 of a branch, names a key in it.
 
@@ -344,7 +351,9 @@ bytes. Both carry the digest as a JSON integer (u64).
 "footer": BlockRef, "pages", "rows", "first_id", "last_id" }`.
 `PostingsPart` is `{ "kind": "keyword" | "numeric" | "presence" | "datetime"
 | "tokens", "dir"?: ObjRef, "body": ObjRef, "footer"?: BlockRef, "values",
-"census"?, "opaque"?: [string], "complete"?: bool }`. The objects these name
+"census"?, "opaque"?: [string], "complete"?: bool, "copies"?: CopiesRef }`.
+`CopiesRef` is `{ "dir": ObjRef, "body": ObjRef, "values": integer, "rows": integer }`, the optional
+objects of B.7.9; a reader that ignores it answers the same through the row sets and pages. The objects these name
 are part 2's.
 
 Rules a reader applies, as the code does:
@@ -1269,7 +1278,7 @@ key, and a field carrying both a dense-only key and a multi-vector-only key
 |---|---|---|
 | `layout` | `range_read` | |
 | `layout_version` | `1` | |
-| `codes` | `rabitq1`, `rabitq1pr` | dense only, shaping |
+| `codes` | `rabitq1`, `rabitq1pr`, `rq4` | dense only, shaping |
 | `rerank` | `f16` | dense only, shaping |
 | `centroids` | `q4`, `i8` | shaping |
 | `head` | `one_level`, `two_level` | dense only |
@@ -1709,6 +1718,40 @@ reorder exact ties. A writer whose transform rounds differently may flip the
 sign bit of a component within rounding distance of 0; readers do not detect
 it and the effect is bounded the same way.
 
+#### B.4.6 `rq4` codes
+
+Defined for `dim` a positive multiple of 64; refused on a head whose centroids are 4-bit. Each row is stored as
+four bits a component of its residual to its sub-cluster's centroid, in the rotation of 4.3:
+
+- `c'` is the sub-cluster's centroid after int8 encode and decode (2.7), `y = R(x - c')` with `R` the
+  `rabitq1pr` rotation of 4.3 (orthonormal).
+- `lo = min_i y_i`, `delta = (max_i y_i - lo) / 15` (0 when every `y_i` is equal),
+  `L_i = clamp(round((y_i - lo) / delta), 0, 15)` (half away from zero), all 0 when `delta = 0`.
+
+Code section, whose length MUST be exactly `4 + n * (12 + dim / 2)`:
+
+```
+u32 n
+n x f32            lo
+n x f32            delta
+n x f32            ||x||^2 (f32)
+n x dim/2 bytes    levels, component 2k in the low nibble and 2k+1 in the high nibble
+```
+
+Estimate for a query `q`, with `r = R q` and `S = sum_i r_i`:
+`ip = <q, c'> + lo * S + delta * sum_i L_i r_i`; cosine `ip / (||q|| sqrt(n2))` (0 when either norm is 0);
+L2 ranking score `-(||q||^2 + n2 - 2 ip)`. As with every code kind, estimates only rank candidates; the
+answer's scores come from the rerank rows (9.4).
+
+A writer of `rq4` MAY leave the object's SQ4 sections empty (`sq_len` 0): no query reads them.
+
+To verify a section against its rerank rows: `R(v - c')` for each row's f16 vector `v` lies within
+`delta / 2` of `lo + delta * L_i` in every component, up to f16 rounding, and `n2` equals `||v||^2` up to
+the same rounding. `python/mvs/accel.py` does this, with its own implementation of the rotation checked
+against 4.3's test vector.
+
+Format 2.0-draft behaviour: written by `index/` (`--codes rq4`); `rabitq1` stays the default.
+
 ### B.5 Delta sidecar, `MVS_RRX1`
 
 A fold that changes partition `P0` may write a delta instead of rewriting it:
@@ -2121,6 +2164,48 @@ vector fields that every live row has (`counts.per_field[F] == counts.rows`).
 
 Source: `v2/read/overlay/postings.rs:17-32,622-660,1546-1557`;
 `v2/read/search/filtered.rs:187-215`.
+
+#### B.7.9 Optional objects that save round trips
+
+Three optional objects let a filtered query score its rows in one round trip after `meta.json`. Each is a
+second copy of what the postings and code sections already hold, so a reader that ignores them answers the same
+query with one or two more round trips. They are listed in the part's `copies` (A.3.1) or, for the footer copy,
+named by key only.
+
+**Keyword code copies.** For each value of a keyword part holding at most a writer-chosen share of the field's
+rows (`index/` copies values with at most 1/8 of them), a region of the `.qcp` body:
+
+```
+u32 n
+n x u64            ordinals (head cluster << 32 | row), ascending: exactly the value's MVS_RRK1 row set
+code section       the n rows' codes in the field's `codes` layout (4.1, 4.3 or 4.6), in ordinal order
+```
+
+`copies.dir` (the `.qdir`) is an `MVS_RRD1` directory (7.2) of the copied values: each entry's
+`region_off`/`region_len` is the region in the body, `list_len` equals `region_len` and `list_xxh3` is the
+region's xxh3. A reader whose code budget covers the region reads it instead of the row set and the probed
+clusters' code sections, and estimates every row of the value.
+
+**Numeric code column.** For a numeric part, a `.qcp` body holding, for each page of the `MVS_RRN1` object in
+order, a code section of that page's rows in the page's order. `copies.dir` is its page table:
+
+```
+u32 pages          equal to the MVS_RRN1 footer's page count
+pages x (u64 off, u32 len, u64 xxh3)
+u64 xxh3           of every byte before it
+```
+
+A range read fetches the code pages of the numeric pages it reads and estimates exactly the rows in range.
+
+**Numeric footer copy.** `rr/<field>/num/<attr>.foot` under the generation's directory holds the bytes of the
+part's `footer` BlockRef, so a reader that derives the key (A.2.2) reads the footer beside `meta.json`. A reader
+checks it against the BlockRef's length and xxh3.
+
+Verification, as `python/mvs/accel.py` does it: each copied region's ordinals equal the value's row set; each
+copied or column code equals, byte for byte, the code of the same row in its cluster's code section; the column
+has one page per numeric page with the same rows; the footer copy equals the footer.
+
+Format 2.0-draft behaviour: written by `index/`; the MVS shard neither writes nor reads them.
 
 ### B.8 BM25 files
 

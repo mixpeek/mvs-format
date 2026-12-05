@@ -369,6 +369,11 @@ pub fn build(store: &Store, ns: &str, rows: Vec<Row>, opts: &BuildOpts) -> Resul
     drop(seen);
     let existing = store.list(&keys::chain_prefix(&nsid))?;
     ensure!(existing.is_empty(), "namespace {ns} already has a generation; append to it instead");
+    // The namespace's record (A.3.5), so a reader finds a namespace whose only history is this generation.
+    let record = serde_json::to_vec(&crate::v2::types::ExistsRecord::new("mvs-index"))?;
+    if let Err(e) = store.put_if_absent(&keys::exists_record(&nsid), record) {
+        ensure!(e.to_string().contains("exists"), "{e:#}");
+    }
 
     let frontier = Position(opts.frontier);
     let gen = keys::gen_id(frontier, std::process::id());
