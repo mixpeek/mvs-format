@@ -1,0 +1,13 @@
+# RustFS, the S3-compatible store the benchmark reads and writes. Same image and keys as the s3 job in
+# .github/workflows/ci.yml. Readers never talk to it directly: they go through s3proxy.py on 127.0.0.1:9100.
+name: mvsbench
+services:
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: mvsbench-rustfs
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      RUSTFS_ACCESS_KEY: rustfsadmin
+      RUSTFS_SECRET_KEY: rustfsadmin
+    cpus: 4

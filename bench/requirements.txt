@@ -1,0 +1,12 @@
+# Exact versions the published results were run with (Python 3.12.3, Linux x86_64).
+pylance==15.0.0
+duckdb==2.0.1
+pyiceberg[pyarrow,sql-sqlite]==0.12.0
+SQLAlchemy==2.1.9
+vortex-data==0.96.0
+substrait==0.28.0
+pyarrow==26.0.1
+numpy==2.5.5
+boto3==1.44.18
+botocore==1.44.18
+aiohttp==3.14.5
