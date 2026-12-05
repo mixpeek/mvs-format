@@ -27,7 +27,8 @@ numbers include CI and mirror traffic, so read them as an order, not a count of 
 
 ## By what they're for
 
-- **Query in SQL:** DuckDB, DataFusion, Spark, and Looker through `mvs serve`. In DuckDB a dense vector is
+- **Query in SQL:** DuckDB, DataFusion, Spark, and Looker through `mvs serve`; PostgreSQL, managed Postgres,
+  Trino and ClickHouse through the `mvs-postgres` image ([`sql/`](sql/README.md)). In DuckDB a dense vector is
   `FLOAT[dim]`, so `array_cosine_similarity` works on it.
 - **DataFrames:** pandas, Polars, Daft, PyArrow.
 - **Retrieval for LLM apps:** LangChain (`as_retriever()`). Search is exact over the namespace's vectors. The
@@ -44,6 +45,6 @@ package.
 ## Not yet
 
 - A native DuckDB extension that searches the index.
-- Trino and Flink, which Iceberg, Delta and Lance all integrate with.
+- Flink, which Iceberg, Delta and Lance all integrate with. (Trino reads MVS through PostgreSQL: [`sql/trino.md`](sql/trino.md).)
 - A LlamaIndex vector store. LlamaIndex keeps adapters in its own repository (`llama-index-integrations`), which is
   where an MVS adapter would go.

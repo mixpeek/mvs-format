@@ -13,6 +13,14 @@ Spec versions (2.0-draft) are separate from package versions.
 - `rq4` codes (spec B.4.6) and optional code copies, numeric code columns and footer copies (B.7.9), each read
   and verified by the Python reader too (`mvs.accel.verify`, run by `python -m mvs check`).
 - `bench/`: a reproducible comparison with Lance, Parquet, Iceberg, Vortex and Arrow IPC.
+- `mvs.postgres` and the `mvs-postgres` image (`sql/postgres/`): PostgreSQL reads a namespace in place, one view per
+  collection with pgvector columns and a comment on every column; `python -m mvs postgres` prints the SQL for your
+  own server. Through it, `postgres_fdw` (managed Postgres), Trino, ClickHouse and DuckDB read MVS too.
+- `sql/e2e.py` and a CI job: every engine in `docs/sql/` answers the same checks as the Python reader.
+
+### Fixed
+
+- The `looker` extra installs `python-dateutil`, which buenavista imports and does not declare.
 
 ### Changed
 

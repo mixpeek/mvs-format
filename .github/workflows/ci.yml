@@ -81,6 +81,17 @@ jobs:
             if [ "$got" != "$want" ]; then echo "::error::$d over S3: rust setsum '$got', want '$want'"; echo "$out" | tail -5; exit 1; fi
             echo "$d: $got"
           done
+  sql:
+    # Every SQL engine in docs/sql reads the same namespace in place and must give the Python reader's answers.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -e 'python[duckdb,postgres]' 'psycopg[binary]'
+      - name: PostgreSQL, postgres_fdw, Trino, ClickHouse and DuckDB on minipeek's conformance namespace
+        run: python sql/e2e.py conformance/minipeek --namespace ns_77046edabf --out sql-e2e.json
   reader:
     runs-on: ubuntu-latest
     timeout-minutes: 30

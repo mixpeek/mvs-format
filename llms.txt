@@ -1,6 +1,6 @@
 # mvs-format
 
-> MVS is the open object-storage format Mixpeek's vector store writes: each namespace is a prefix of create-only objects holding documents, their vectors and their search indexes, versioned by numbered WAL commits and compacted generations. This repository holds the spec, a conformance corpus, two independent readers (Rust and pure Python) and connectors that read a namespace in place, with no copy, into DuckDB, pandas, Polars, PyArrow, DataFusion, Spark, Ray, PyTorch, Hugging Face datasets, Daft, LangChain and Looker. Apache-2.0.
+> MVS is the open object-storage format Mixpeek's vector store writes: each namespace is a prefix of create-only objects holding documents, their vectors and their search indexes, versioned by numbered WAL commits and compacted generations. This repository holds the spec, a conformance corpus, two independent readers (Rust and pure Python) and connectors that read a namespace in place, with no copy, into PostgreSQL (and through it Trino, ClickHouse and managed Postgres), DuckDB, pandas, Polars, PyArrow, DataFusion, Spark, Ray, PyTorch, Hugging Face datasets, Daft, LangChain and Looker. Apache-2.0.
 
 Install the Python package from the repository until the PyPI release is out: `pip install "mvs-format[duckdb] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"`. Then `con = mvs.duckdb("s3://bucket/mvs")` makes every collection a DuckDB view at one pinned commit, and `python -m mvs check ROOT` validates every commit.
 
@@ -13,6 +13,9 @@ Install the Python package from the repository until the PyPI release is out: `p
 ## Use it
 
 - [Python package](https://github.com/mixpeek/mvs-format/blob/main/python/README.md): reader, writer, exact vector search, and every connector with examples.
+- [Query MVS with SQL](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/README.md): which engine reads a namespace in place and how, with vector search in SQL and the per-engine check results.
+- [PostgreSQL](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/postgres.md): the `mvs-postgres` image (PL/Python + pgvector, one view per collection, no copy), your own Postgres, and managed Postgres (RDS, Cloud SQL, Supabase, Neon) through `postgres_fdw`.
+- [Trino](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/trino.md), [ClickHouse](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/clickhouse.md), [DuckDB](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/duckdb.md): each through its PostgreSQL connector, or DuckDB in process.
 - [Integrations](https://github.com/mixpeek/mvs-format/blob/main/docs/integrations.md): each engine, how it is called, its optional extra, and the check that covers it.
 - [LangChain vector store](https://github.com/mixpeek/mvs-format/blob/main/python/mvs/langchain.py): `MVSVectorStore`, passing LangChain's own vector store suite.
 - [Looker](https://github.com/mixpeek/mvs-format/blob/main/python/mvs/looker.py): generated LookML and a read-only Postgres-wire endpoint.

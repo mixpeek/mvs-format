@@ -7,6 +7,8 @@
     python -m mvs lookml ROOT --out DIR [--connection mvs]   # LookML views and a model for Looker
     python -m mvs serve ROOT [--host 127.0.0.1] [--port 5433] [--password-env VAR] [--refresh SECONDS]
                                                # a Postgres-wire endpoint Looker connects to (pip install 'mvs-format[looker]')
+    python -m mvs postgres ROOT [--namespace ID] [--schema NAME]
+                                               # SQL that makes PostgreSQL read the namespace in place (docs/sql/postgres.md)
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from .wal import MvsError
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m mvs")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("ls", "check", "cat", "sql", "lookml", "serve"):
+    for c in ("ls", "check", "cat", "sql", "lookml", "serve", "postgres"):
         s = sub.add_parser(c)
         s.add_argument("root")
         s.add_argument("--namespace")
@@ -37,6 +39,8 @@ def main(argv=None) -> int:
         if c == "lookml":
             s.add_argument("--out", required=True)
             s.add_argument("--connection", default="mvs")
+        if c == "postgres":
+            s.add_argument("--schema", help="the Postgres schema for the views (default: the namespace id)")
         if c == "serve":
             s.add_argument("--host", default="127.0.0.1")
             s.add_argument("--port", type=int, default=5433)
@@ -114,6 +118,11 @@ def main(argv=None) -> int:
                 srv.serve_forever()
             except KeyboardInterrupt:
                 pass
+            return 0
+        if a.cmd == "postgres":
+            from .postgres import script
+
+            sys.stdout.write(script(a.root, a.namespace, a.schema))
             return 0
         if a.cmd == "sql":
             print(duckdb(a.root, a.namespace).sql(a.query))
