@@ -182,11 +182,16 @@ pub fn commits(store: &Store, ns: &NamespaceId) -> Result<Vec<(u64, String)>> {
 /// Append `ops` as the next commit of `ns`, create-only. The commit number.
 pub fn append(store: &Store, ns: &str, ops: &[Op]) -> Result<u64> {
     let nsid = NamespaceId::new(ns.to_string()).map_err(|e| anyhow::anyhow!("{e}"))?;
-    let chain_frontier = match store.list(&keys::chain_prefix(&nsid))?.first() {
-        Some(k) => crate::v2::segment::ChainEntry::decode(&store.get(k)?)?.frontier.0,
-        None => 0,
+    // One wave lists the chain and the WAL. The newest commit present is the head; the chain entry is read only
+    // when the WAL holds none (a generation built without a WAL, or one that folded every commit and had them
+    // collected), since a collector removes the oldest commits first and never the newest.
+    let lists = store.list_many(&[keys::chain_prefix(&nsid), keys::wal_prefix(&nsid)])?;
+    let newest = lists[1].iter().filter_map(|k| keys::parse_wal_commit(k).map(|p| p.0)).max();
+    let head = match (newest, lists[0].first()) {
+        (Some(c), _) => c,
+        (None, Some(k)) => crate::v2::segment::ChainEntry::decode(&store.get(k)?)?.frontier.0,
+        (None, None) => 0,
     };
-    let head = commits(store, &nsid)?.first().map(|c| c.0).unwrap_or(0).max(chain_frontier);
     let n = head + 1;
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?;
     let mut writer = [0u8; 16];

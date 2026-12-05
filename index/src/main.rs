@@ -97,7 +97,8 @@ enum Cmd {
         hydrate: bool,
         #[arg(long, default_value_t = 65536)]
         gap: u64,
-        #[arg(long, default_value_t = 2)]
+        /// Rerank rows at most this many rows apart share a GET: larger trades bytes for requests.
+        #[arg(long, default_value_t = 32)]
         rerank_gap: u64,
         /// Resolve the newest version once, then read every query at it (no LIST, no chain entry per query).
         #[arg(long)]

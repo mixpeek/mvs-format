@@ -93,7 +93,7 @@ const EXACT_ROWS: usize = 2_048;
 /// A masked probe continues until its clusters hold this many rows of the set per k.
 const MASK_COVER_PER_K: usize = 16;
 /// Rerank rows at most this many strides apart share one range.
-const COALESCE_GAP_ROWS: u64 = 2;
+const COALESCE_GAP_ROWS: u64 = 32;
 /// The longest merged range.
 const RANGE_SPLIT: u64 = 1 << 20;
 
