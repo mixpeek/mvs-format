@@ -4,6 +4,8 @@ This directory measures MVS against the open formats a team would otherwise pick
 on one machine with Docker and Python. Nothing calls Mixpeek: the MVS writer and reader are the ones in this
 repository (`index/`), and the object store is a local RustFS container.
 
+Results: [`RESULTS.md`](RESULTS.md).
+
 ## The use case MVS is built for
 
 A stateless reader answers **filtered top-k vector queries straight from object storage**, at a pinned version,

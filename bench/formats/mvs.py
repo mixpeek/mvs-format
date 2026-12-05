@@ -89,9 +89,12 @@ class MVS(Format):
         if self.codes == "rq4":
             # Four bits a component: three times the bytes a cluster, a rerank pool a few times k.
             budgets = [int(b * scale) for b in (1_200_000, 2_400_000, 4_800_000, 9_600_000, 19_200_000)]
-            return [[{"budget": b, "rerank": r} for b in budgets] for r in (16, 24, 32, 48)]
+            # Larger namespaces need a larger pool at the same recall: the pools grow with the row count.
+            pools = (16, 24, 32, 48) if scale <= 1 else (24, 48, 96, 192)
+            return [[{"budget": b, "rerank": r} for b in budgets] for r in pools]
         budgets = [int(b * scale) for b in (400_000, 800_000, 1_600_000, 3_200_000, 6_400_000)]
-        return [[{"budget": b, "rerank": r} for b in budgets] for r in (64, 128, 256)]
+        pools = (64, 128, 256) if scale <= 1 else (128, 256, 512)
+        return [[{"budget": b, "rerank": r} for b in budgets] for r in pools]
 
     def query_one(self, uri, q, k, flt, params, hydrate=False):
         with tempfile.TemporaryDirectory() as d:

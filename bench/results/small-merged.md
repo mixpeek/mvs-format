@@ -158,6 +158,35 @@ Link shaping when on: 20.0 ms first byte, 100.0 MB/s per connection. Queries per
 | mvs-pinned | W4:label_p10 | hydrated | {"budget": 1600000, "rerank": 64} | 0.952 | 4.0 | 77.3 | 1.9 | | 238 / 291 |
 | mvs-pinned | W4:label_p1 | hydrated | {"budget": 400000, "rerank": 64} | 0.982 | 4.0 | 78.7 | 0.7 | | 264 / 326 |
 | mvs-pinned | W4:label_p01 | hydrated | {"budget": 400000, "rerank": 64} | 1.000 | 4.0 | 78.0 | 0.5 | | 226 / 302 |
+| mvs-rq4 | W1:none | 0.9 | {"budget": 2400000, "rerank": 16} | 0.924 | 5.0 | 29.7 | 2.7 | 114 / 179 | 246 / 279 |
+| mvs-rq4 | W1:none | 0.95 | {"budget": 2400000, "rerank": 48} | 0.948 | 5.0 | 58.3 | 2.8 | 164 / 218 | 254 / 296 |
+| mvs-rq4 | W2:head_1p | 0.9 | {"budget": 2400000, "rerank": 16} | 0.924 | 5.0 | 32.8 | 2.8 | 91 / 124 | 204 / 229 |
+| mvs-rq4 | W2:head_1p | 0.95 | {"budget": 2400000, "rerank": 32} | 0.948 | 5.0 | 47.3 | 2.8 | 106 / 139 | 204 / 240 |
+| mvs-rq4 | W2:tail_1p | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 0.984 | 5.0 | 21.3 | 1.0 | 58 / 76 | 179 / 190 |
+| mvs-rq4 | W3:label_p50 | 0.9 | {"budget": 2400000, "rerank": 32} | 0.916 | 5.0 | 47.6 | 3.2 | 116 / 135 | 224 / 250 |
+| mvs-rq4 | W3:label_p50 | 0.95 | {"budget": 4800000, "rerank": 32} | 0.950 | 5.0 | 54.8 | 5.6 | 150 / 174 | 256 / 282 |
+| mvs-rq4 | W3:label_p10 | 0.9, 0.95 | {"budget": 4800000, "rerank": 16} | 0.964 | 5.0 | 23.8 | 4.3 | 85 / 102 | 229 / 244 |
+| mvs-rq4 | W3:label_p1 | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 0.986 | 5.0 | 24.0 | 0.6 | 62 / 82 | 183 / 200 |
+| mvs-rq4 | W3:label_p01 | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 1.000 | 5.0 | 24.0 | 0.3 | 52 / 80 | 164 / 188 |
+| mvs-rq4 | W4:none | hydrated | {"budget": 2400000, "rerank": 48} | 0.948 | 6.0 | 68.3 | 3.0 | | 274 / 313 |
+| mvs-rq4 | W4:label_p50 | hydrated | {"budget": 4800000, "rerank": 32} | 0.950 | 6.0 | 64.7 | 5.8 | | 333 / 379 |
+| mvs-rq4 | W4:label_p10 | hydrated | {"budget": 4800000, "rerank": 16} | 0.964 | 6.0 | 33.7 | 4.5 | | 308 / 349 |
+| mvs-rq4 | W4:label_p1 | hydrated | {"budget": 1200000, "rerank": 16} | 0.986 | 6.0 | 33.8 | 0.9 | | 237 / 265 |
+| mvs-rq4 | W4:label_p01 | hydrated | {"budget": 1200000, "rerank": 16} | 1.000 | 6.0 | 33.0 | 0.5 | | 228 / 247 |
+| mvs-rq4-pinned | W1:none | 0.9 | {"budget": 2400000, "rerank": 16} | 0.924 | 3.0 | 26.7 | 2.7 | 57 / 73 | 147 / 171 |
+| mvs-rq4-pinned | W1:none | 0.95 | {"budget": 2400000, "rerank": 32} | 0.948 | 3.0 | 41.3 | 2.8 | 104 / 129 | 178 / 219 |
+| mvs-rq4-pinned | W2:head_1p | 0.9, 0.95 | {"budget": 2400000, "rerank": 32} | 0.948 | 3.0 | 44.3 | 2.8 | 106 / 212 | 154 / 194 |
+| mvs-rq4-pinned | W2:tail_1p | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 0.984 | 3.0 | 18.3 | 1.0 | 44 / 60 | 116 / 128 |
+| mvs-rq4-pinned | W3:label_p50 | 0.9 | {"budget": 2400000, "rerank": 32} | 0.916 | 3.0 | 44.6 | 3.2 | 74 / 92 | 141 / 175 |
+| mvs-rq4-pinned | W3:label_p50 | 0.95 | {"budget": 4800000, "rerank": 24} | 0.946 | 3.0 | 44.5 | 5.6 | 79 / 109 | 140 / 157 |
+| mvs-rq4-pinned | W3:label_p10 | 0.9, 0.95 | {"budget": 4800000, "rerank": 16} | 0.964 | 3.0 | 20.8 | 4.3 | 75 / 94 | 168 / 179 |
+| mvs-rq4-pinned | W3:label_p1 | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 0.986 | 3.0 | 21.0 | 0.6 | 39 / 51 | 109 / 120 |
+| mvs-rq4-pinned | W3:label_p01 | 0.9, 0.95 | {"budget": 1200000, "rerank": 16} | 1.000 | 3.0 | 21.0 | 0.3 | 41 / 63 | 100 / 107 |
+| mvs-rq4-pinned | W4:none | hydrated | {"budget": 2400000, "rerank": 32} | 0.948 | 4.0 | 51.3 | 3.0 | | 164 / 195 |
+| mvs-rq4-pinned | W4:label_p50 | hydrated | {"budget": 4800000, "rerank": 24} | 0.946 | 4.0 | 54.4 | 5.8 | | 182 / 210 |
+| mvs-rq4-pinned | W4:label_p10 | hydrated | {"budget": 4800000, "rerank": 16} | 0.964 | 4.0 | 30.7 | 4.5 | | 192 / 222 |
+| mvs-rq4-pinned | W4:label_p1 | hydrated | {"budget": 1200000, "rerank": 16} | 0.986 | 4.0 | 30.8 | 0.9 | | 161 / 188 |
+| mvs-rq4-pinned | W4:label_p01 | hydrated | {"budget": 1200000, "rerank": 16} | 1.000 | 4.0 | 30.0 | 0.5 | | 142 / 168 |
 
 | format | storage MB | build s | build peak RSS MB | build PUTs | W5 commit p50 ms | PUTs / commit | KB / commit | commit round trips | freshness recall@10 | W5 query p50 ms | W5 query GETs |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -172,3 +201,5 @@ Link shaping when on: 20.0 ms first byte, 100.0 MB/s per connection. Queries per
 | lance-scan | 308.7 | 16.6 | 994.2 | 68 | 220 | 3.0 | 312.2 | 6.0 | 1.000 | 1,127 | 37.3 |
 | mvs | 235.4 | 15.3 | 1,470.7 | 62 | 142 | 1.0 | 288.6 | 4.0 | 0.974 | 259 | 135.5 |
 | mvs-pinned | 235.4 | 16.0 | 1,616.2 | 62 | 136 | 1.0 | 288.6 | 4.0 | 0.973 | 166 | 90.1 |
+| mvs-rq4 | 251.9 | 32.7 | 1,310.5 | 62 | 164 | 1.0 | 288.6 | 4.0 | 0.954 | 274 | 63.7 |
+| mvs-rq4-pinned | 251.9 | 21.4 | 1,320.8 | 62 | 150 | 1.0 | 288.6 | 4.0 | 0.954 | 207 | 46.8 |
