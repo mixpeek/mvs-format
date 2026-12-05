@@ -195,6 +195,8 @@ struct Rows {
     bits: Vec<u8>,
     scale: Vec<f32>,
     norms: Vec<f32>,
+    /// `rq4` sections, decoded whole (the fields above are empty then).
+    rq4: Option<crate::rangeread::rq4::Rq4Section>,
 }
 
 fn decode_sections(code_secs: &[Vec<u8>], dim: usize, codes: crate::rangeread::build::Codes) -> Result<Vec<Rows>> {
@@ -203,18 +205,26 @@ fn decode_sections(code_secs: &[Vec<u8>], dim: usize, codes: crate::rangeread::b
     let bpv = match codes {
         Codes::PackedResidual => PackedRotation::new(dim)?.code_bytes(),
         Codes::Padded => dim.next_power_of_two().max(8) / 8,
+        Codes::Rq4 => 0,
     };
     code_secs
         .iter()
         .map(|b| {
             Ok(match codes {
+                Codes::Rq4 => Rows {
+                    bpv,
+                    bits: Vec::new(),
+                    scale: Vec::new(),
+                    norms: Vec::new(),
+                    rq4: Some(crate::rangeread::rq4::Rq4Section::decode(b, dim)?),
+                },
                 Codes::Padded => {
                     let (s, _) = crate::rangeread::format::decode_code_section(b, bpv)?;
-                    Rows { bpv, bits: s.bits, scale: Vec::new(), norms: s.norms_sq }
+                    Rows { bpv, bits: s.bits, scale: Vec::new(), norms: s.norms_sq, rq4: None }
                 }
                 Codes::PackedResidual => {
                     let s = PackedSection::decode(b, bpv)?;
-                    Rows { bpv, bits: s.bits, scale: s.scale, norms: s.norms_sq }
+                    Rows { bpv, bits: s.bits, scale: s.scale, norms: s.norms_sq, rq4: None }
                 }
             })
         })
@@ -223,6 +233,14 @@ fn decode_sections(code_secs: &[Vec<u8>], dim: usize, codes: crate::rangeread::b
 
 /// A code section in the field's layout holding the rows `ords` (ordinals), in that order.
 fn section_of(rows: &[Rows], ords: &[u64], packed: bool) -> Vec<u8> {
+    if rows.first().is_some_and(|r| r.rq4.is_some()) {
+        let mut out = crate::rangeread::rq4::Rq4Section { n: 0, lo: vec![], delta: vec![], norms_sq: vec![], levels: vec![] };
+        for o in ords {
+            let (c, r) = ((o >> 32) as usize, (*o as u32) as usize);
+            out.extend(&rows[c].rq4.as_ref().expect("every section is rq4").select(&[r]));
+        }
+        return out.encode();
+    }
     let (mut bits, mut scale, mut norms) = (Vec::new(), Vec::new(), Vec::new());
     for o in ords {
         let (c, r) = ((o >> 32) as usize, (*o as u32) as usize);
@@ -337,6 +355,10 @@ pub fn build(store: &Store, ns: &str, rows: Vec<Row>, opts: &BuildOpts) -> Resul
     ensure!(!rows.is_empty(), "no rows to build");
     let dim = rows[0].vector.len();
     ensure!(dim > 0, "vectors of dimension 0");
+    ensure!(
+        opts.codes == crate::rangeread::build::Codes::Padded || crate::rangeread::packed::usable(dim),
+        "rabitq1pr and rq4 codes need a dimension that is a multiple of 64, not {dim}"
+    );
     for r in &rows {
         ensure!(r.vector.len() == dim, "{} has {} dimensions, the first row {dim}", r.id, r.vector.len());
     }
@@ -545,8 +567,8 @@ pub fn build(store: &Store, ns: &str, rows: Vec<Row>, opts: &BuildOpts) -> Resul
 
     // The head.
     ensure!(
-        opts.codes != crate::rangeread::build::Codes::PackedResidual || crate::rangeread::packed::usable(dim),
-        "rabitq1pr codes need a dimension that is a multiple of 64"
+        opts.codes == crate::rangeread::build::Codes::Padded || crate::rangeread::packed::usable(dim),
+        "rabitq1pr and rq4 codes need a dimension that is a multiple of 64"
     );
     let mut tags = FieldTags::current_for(dim);
     tags.insert("codes", opts.codes.tag());

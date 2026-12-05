@@ -169,6 +169,9 @@ pub enum Codes {
     /// `rabitq1pr`: dimension-exact codes of the residual to the int8
     /// centroid (`rangeread::packed`). Needs `packed::usable(dim)`.
     PackedResidual,
+    /// `rq4`: 4-bit codes of the rotated residual to the int8 centroid (`rangeread::rq4`). Needs
+    /// `packed::usable(dim)`. The object's SQ4 sections are left empty: these codes replace them.
+    Rq4,
 }
 
 impl Codes {
@@ -176,6 +179,7 @@ impl Codes {
         match self {
             Codes::Padded => "rabitq1",
             Codes::PackedResidual => "rabitq1pr",
+            Codes::Rq4 => "rq4",
         }
     }
 
@@ -183,6 +187,7 @@ impl Codes {
         match t {
             None | Some("rabitq1") => Ok(Codes::Padded),
             Some("rabitq1pr") => Ok(Codes::PackedResidual),
+            Some("rq4") => Ok(Codes::Rq4),
             Some(other) => anyhow::bail!("unknown codes tag {other}"),
         }
     }
@@ -216,7 +221,7 @@ pub fn build_object_from(
     codes_kind: Codes,
 ) -> BuiltObject {
     let packed = match codes_kind {
-        Codes::PackedResidual => {
+        Codes::PackedResidual | Codes::Rq4 => {
             Some(super::packed::PackedRotation::new(dim).expect("packed codes need dim % 64 == 0"))
         }
         Codes::Padded => None,
@@ -244,6 +249,10 @@ pub fn build_object_from(
                 .copy_from_slice(&rows[i * dim..(i + 1) * dim]);
         }
         let code = match &packed {
+            Some(rot) if codes_kind == Codes::Rq4 => {
+                let c = super::format::centroid_i8(&cents[j]);
+                super::rq4::encode(rot, block.as_slice().expect("contiguous block"), &c).encode()
+            }
             Some(rot) => {
                 // Against the centroid as the head will decode it.
                 let c = super::format::centroid_i8(&cents[j]);
@@ -262,7 +271,9 @@ pub fn build_object_from(
         let mut sq = Vec::with_capacity(m.len() * super::format::sq4_row_bytes(dim));
         for &i in m {
             put_rerank_row(&mut rerank, &rows[i * dim..(i + 1) * dim], &ids[i], max_id);
-            put_sq4_row(&mut sq, &rows[i * dim..(i + 1) * dim]);
+            if codes_kind != Codes::Rq4 {
+                put_sq4_row(&mut sq, &rows[i * dim..(i + 1) * dim]);
+            }
         }
         centroids.push(cents[j].clone());
         subs.push(SubClusterBytes {

@@ -23,7 +23,7 @@ pub const KNOWN: &[(&str, &[&str])] = &[
     // RaBitQ 1-bit sign codes over the padded power-of-two rotation, or
     // dimension-exact codes of the residual to the int8 centroid with the
     // per-vector correction (`rangeread::packed`).
-    ("codes", &["rabitq1", "rabitq1pr"]),
+    ("codes", &["rabitq1", "rabitq1pr", "rq4"]),
     // Rerank rows: f16 vector, then the row's id.
     ("rerank", &["f16"]),
     // Head centroids: 4-bit or int8, per-centroid scale.

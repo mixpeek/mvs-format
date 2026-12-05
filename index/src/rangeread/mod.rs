@@ -5,6 +5,7 @@
 pub mod build;
 pub mod format;
 pub mod packed;
+pub mod rq4;
 pub mod tags;
 
 pub use format::{Head, ObjectRef};
@@ -20,6 +21,7 @@ pub const CODES: build::Codes = build::Codes::Padded;
 pub fn codes_for(dim: usize) -> build::Codes {
     match CODES {
         build::Codes::PackedResidual if packed::usable(dim) => build::Codes::PackedResidual,
+        build::Codes::Rq4 if packed::usable(dim) => build::Codes::Rq4,
         _ => build::Codes::Padded,
     }
 }

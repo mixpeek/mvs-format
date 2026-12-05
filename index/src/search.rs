@@ -620,6 +620,8 @@ struct Scorer {
     bpv: usize,
     packed: Option<(PackedRotation, crate::index::rabitq::RaBitQQueryState)>,
     padded: Option<crate::index::rabitq::RaBitQQueryState>,
+    /// `rq4`: the rotated query and the sum of its components.
+    rq4: Option<(Vec<f32>, f32)>,
     query: Vec<f32>,
 }
 
@@ -627,17 +629,25 @@ impl Scorer {
     fn new(head: &Head, query: &[f32]) -> Result<Self> {
         let codes = Codes::from_tag(head.tags.get("codes")).map_err(|e| anyhow::anyhow!("{e}"))?;
         Ok(match codes {
+            Codes::Rq4 => {
+                ensure!(head.centroid_bits == 8, "rq4 codes need 8-bit centroids");
+                let rot = PackedRotation::new(head.dim as usize)?;
+                let rq = rot.apply(query);
+                let sum = rq.iter().sum();
+                Scorer { metric: head.metric, bpv: 0, packed: None, padded: None, rq4: Some((rq, sum)), query: query.to_vec() }
+            }
             Codes::PackedResidual => {
                 ensure!(head.centroid_bits == 8, "packed residual codes need 8-bit centroids");
                 let rot = PackedRotation::new(head.dim as usize)?;
                 let st = rot.query_state(query);
-                Scorer { metric: head.metric, bpv: rot.code_bytes(), packed: Some((rot, st)), padded: None, query: query.to_vec() }
+                Scorer { metric: head.metric, bpv: rot.code_bytes(), packed: Some((rot, st)), padded: None, rq4: None, query: query.to_vec() }
             }
             Codes::Padded => Scorer {
                 metric: head.metric,
                 bpv: (head.dim as usize).next_power_of_two().max(8) / 8,
                 packed: None,
                 padded: Some(RaBitQCodebook::new(head.dim as usize).query_state(query)),
+                rq4: None,
                 query: query.to_vec(),
             },
         })
@@ -646,6 +656,27 @@ impl Scorer {
     /// Estimates of a code section's rows, `cluster[i]` naming each row's head cluster; rows whose ordinal is not
     /// in `keep` are skipped. Pushes `(row index in the section, estimate)`.
     fn estimate(&self, head: &Head, bytes: &[u8], cluster: &dyn Fn(usize) -> usize, mut push: impl FnMut(usize, f32)) -> Result<()> {
+        if let Some((rq, rq_sum)) = &self.rq4 {
+            let sec = crate::rangeread::rq4::Rq4Section::decode(bytes, head.dim as usize)?;
+            let qn = crate::index::simd::l2_norm(&self.query);
+            let mut qc_cache: HashMap<usize, f32> = HashMap::new();
+            for i in 0..sec.n {
+                let c = cluster(i);
+                let qc = *qc_cache.entry(c).or_insert_with(|| crate::index::simd::dot_product(&self.query, head.centroid(c)));
+                let ip = qc + sec.estimate_residual_ip(rq, *rq_sum, i);
+                let x2 = sec.norms_sq[i];
+                push(
+                    i,
+                    match self.metric {
+                        METRIC_COSINE if qn > 0.0 && x2 > 0.0 => ip / (qn * x2.sqrt()),
+                        METRIC_COSINE => 0.0,
+                        METRIC_IP => ip,
+                        _ => -(qn * qn + x2 - 2.0 * ip),
+                    },
+                );
+            }
+            return Ok(());
+        }
         match (&self.packed, &self.padded) {
             (Some((_, state)), _) => {
                 let qn = state.norm_sq.sqrt();

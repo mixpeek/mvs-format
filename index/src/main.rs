@@ -44,7 +44,8 @@ enum Cmd {
         numeric: Vec<String>,
         #[arg(long, default_value_t = 2048)]
         partition_rows: usize,
-        /// rabitq1 (sign codes) or rabitq1pr (residual codes, dim a multiple of 64).
+        /// rabitq1 (1-bit sign codes), rabitq1pr (1-bit residual codes) or rq4 (4-bit residual codes); the last two
+        /// need a dimension that is a multiple of 64.
         #[arg(long, default_value = "rabitq1")]
         codes: String,
         /// Cluster within each partition, as the MVS compactor does, instead of over every row.
@@ -67,6 +68,13 @@ enum Cmd {
         field: String,
         #[arg(long, default_value_t = 100)]
         batch: usize,
+    },
+    /// Print the newest version of a namespace as JSON, for `search --at`.
+    Version {
+        #[arg(long)]
+        uri: String,
+        #[arg(long)]
+        ns: String,
     },
     Search {
         #[arg(long)]
@@ -94,6 +102,9 @@ enum Cmd {
         /// Resolve the newest version once, then read every query at it (no LIST, no chain entry per query).
         #[arg(long)]
         pin: bool,
+        /// Read at this version (the JSON `version` prints), resolving nothing.
+        #[arg(long)]
+        at: Option<String>,
         /// Search only these query rows (comma separated); all when absent.
         #[arg(long)]
         only: Option<String>,
@@ -185,7 +196,11 @@ fn main() -> Result<()> {
             out["writes"] = serde_json::to_value(store.writes())?;
             println!("{out}");
         }
-        Cmd::Search { uri, ns, queries, field, k, budget, rerank, filter, hydrate, gap, rerank_gap, pin, only } => {
+        Cmd::Version { uri, ns } => {
+            let store = Store::open(&uri)?;
+            println!("{}", serde_json::to_string(&search::latest(&store, &ns)?)?);
+        }
+        Cmd::Search { uri, ns, queries, field, k, budget, rerank, filter, hydrate, gap, rerank_gap, pin, at, only } => {
             let (n, dim, q) = read_npy(&queries)?;
             let filter: Option<search::Filter> = filter.map(|f| serde_json::from_str(&f)).transpose()?;
             let rows: Vec<usize> = match only {
@@ -194,7 +209,11 @@ fn main() -> Result<()> {
             };
             let p = search::Params { k, budget, rerank, hydrate, gap, rerank_gap };
             let store = Store::open(&uri)?;
-            let version = if pin { Some(search::latest(&store, &ns)?) } else { None };
+            let version = match (at, pin) {
+                (Some(v), _) => Some(serde_json::from_str::<search::Version>(&v)?),
+                (None, true) => Some(search::latest(&store, &ns)?),
+                (None, false) => None,
+            };
             let stdout = std::io::stdout();
             let mut out = stdout.lock();
             for i in rows {
