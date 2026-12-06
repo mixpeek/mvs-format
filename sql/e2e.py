@@ -36,7 +36,9 @@ from pathlib import Path
 import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
-PG_PORT, FDW_PORT, TRINO_PORT = 15432, 15435, 18080
+PG_PORT, FDW_PORT, TRINO_PORT, MARIA_PORT = 15432, 15435, 18080, 13306
+SPARK_IMAGE = "apache/spark:latest"
+POSTGRES_JDBC = "org.postgresql:postgresql:42.7.4"
 PW = "mvs-e2e"
 PREFIX = "mvs-e2e-"
 
@@ -148,10 +150,17 @@ def start(plane: str | None, keep: bool, mixpeek: tuple[str, str, str] | None = 
                           for a in ("-v", f"{cfg / f}:/etc/trino/{'catalog/' if f == 'mvs.properties' else ''}{f}:ro")],
                "trinodb/trino:latest")
     docker_run("ch", "clickhouse/clickhouse-server:latest")
+    maria = Path(os.environ.get("TMPDIR", "/tmp")) / f"{PREFIX}mariadb"
+    maria.mkdir(parents=True, exist_ok=True)
+    (maria / "Dockerfile").write_text(
+        "FROM mariadb:11\nRUN apt-get update && apt-get install -y --no-install-recommends mariadb-plugin-connect "
+        "odbc-postgresql unixodbc && rm -rf /var/lib/apt/lists/*\n")
+    sh("docker", "build", "-q", "-t", "mvs-e2e-mariadb-connect", str(maria))
+    docker_run("maria", "-e", f"MARIADB_ROOT_PASSWORD={PW}", "mvs-e2e-mariadb-connect", f"--port={MARIA_PORT}")
 
 
 def stop():
-    for n in ("pg", "fdw", "trino", "ch"):
+    for n in ("pg", "fdw", "trino", "ch", "maria"):
         sh("docker", "rm", "-f", PREFIX + n, check=False)
 
 
@@ -247,6 +256,43 @@ def run(plane: str | None, namespace: str | None, keep: bool, mixpeek: tuple[str
             wait(lambda: q("SELECT 1"), "clickhouse")
             return q
 
+        def via_mariadb():
+            # MariaDB's CONNECT engine reads each collection through ODBC (psqlODBC) from mvs-postgres. Memory=2
+            # lets it sort and join; it holds one query's rows, nothing stays.
+            def q(sql):
+                out = sh("docker", "exec", PREFIX + "maria", "mariadb", "-uroot", f"-p{PW}", "-h127.0.0.1",
+                         f"-P{MARIA_PORT}", "-N", "-B", "-e",
+                         "SET SESSION sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES'); " + sql)
+                return [tuple(line.split("\t")) for line in out.splitlines() if line.strip()]
+            wait(lambda: q("SELECT 1"), "mariadb")
+            q("INSTALL SONAME 'ha_connect'")
+            db = schema.replace("`", "")
+            q(f"CREATE DATABASE IF NOT EXISTS `{db}`")
+            for t in exp:
+                odbc = (f"Driver=PostgreSQL Unicode;Server=127.0.0.1;Port={PG_PORT};Database=postgres;"
+                        f"UID=mvs_reader;PWD={PW};")
+                q(f"CREATE OR REPLACE TABLE `{db}`.`{t}` ENGINE=CONNECT TABLE_TYPE=ODBC "
+                  f"TABNAME='{schema}.{t}' OPTION_LIST='Memory=2' CONNECTION='{odbc}'")
+            return q
+
+        def via_spark():
+            # Spark's JDBC source against mvs-postgres, one spark-submit per statement (the image carries the JVM)
+            script = Path(os.environ.get("TMPDIR", "/tmp")) / f"{PREFIX}spark.py"
+            script.write_text(
+                "import sys, json\nfrom pyspark.sql import SparkSession\n"
+                "s = SparkSession.builder.getOrCreate()\n"
+                f"o = dict(url='jdbc:postgresql://127.0.0.1:{PG_PORT}/postgres', user='mvs_reader', password='{PW}', "
+                "driver='org.postgresql.Driver')\n"
+                "df = s.read.format('jdbc').options(query=sys.argv[1], **o).load()\n"
+                "for r in df.collect():\n    print('ROW ' + json.dumps([str(v) for v in r]))\n")
+
+            def q(sql):
+                out = sh("docker", "run", "--rm", "--network", "host", "-e", "HOME=/tmp", "-v", f"{script}:/tmp/q.py",
+                         SPARK_IMAGE, "/opt/spark/bin/spark-submit", "--conf", "spark.jars.ivy=/tmp/ivy",
+                         "--packages", POSTGRES_JDBC, "/tmp/q.py", sql)
+                return [tuple(json.loads(line[4:])) for line in out.splitlines() if line.startswith("ROW ")]
+            return q
+
         def via_duckdb_pg():
             import duckdb
 
@@ -267,6 +313,8 @@ def run(plane: str | None, namespace: str | None, keep: bool, mixpeek: tuple[str
             "postgresql (postgres_fdw from another server)": (via_pg(FDW_PORT, "postgres"), ident(schema), pg_vec),
             "trino (postgresql connector)": (via_trino(), f'mvs."{schema}"', None),
             "clickhouse (postgresql table function)": (via_ch(), None, None),
+            "mariadb (CONNECT engine over ODBC)": (via_mariadb(), ident(schema), None),
+            "spark (JDBC source)": (via_spark(), ident(schema), None),
             "duckdb (postgres extension)": (via_duckdb_pg(), f'pg."{schema}"', duckpg_vec),
         }
         if not mixpeek:

@@ -14,13 +14,25 @@ rank with SQL.
 | DuckDB | in process from Python (`mvs.duckdb`), or the `postgres` extension against `mvs-postgres` | `array_cosine_distance` | [duckdb.md](duckdb.md) |
 | Trino and Starburst | the PostgreSQL connector against `mvs-postgres` | no (Trino has no vector type) | [trino.md](trino.md) |
 | ClickHouse | the `postgresql()` table function or `PostgreSQL` table engine against `mvs-postgres` | no | [clickhouse.md](clickhouse.md) |
+| MariaDB (and MySQL clients and drivers, through it) | the CONNECT engine over ODBC against `mvs-postgres` | no | [mariadb.md](mariadb.md) |
+| Spark (Databricks, EMR, Dataproc) | the JDBC source against `mvs-postgres`, or in process from Python | no | [spark.md](spark.md) |
 | DataFusion, Polars, pandas, Spark, Ray, Daft | in process from Python | in DataFusion and Spark through SQL arrays | [../integrations.md](../integrations.md) |
 | psql, DBeaver, Metabase, Superset, Grafana, Tableau, any Postgres driver | connect to `mvs-postgres` as to any Postgres | pgvector operators | [postgres.md](postgres.md) |
 | A Mixpeek namespace | `mvs-postgres` with `MIXPEEK_API` and `MIXPEEK_NAMESPACES`, through Mixpeek's SQL endpoint with your key | in Mixpeek retrievers | [postgres.md](postgres.md#a-mixpeek-namespace) |
 | Looker | `python -m mvs serve` (Postgres wire) and generated LookML | no | [../../python/mvs/looker.py](../../python/mvs/looker.py) |
 
-Not covered: Snowflake and BigQuery read only their own storage, Parquet and Iceberg, so reaching MVS from them
-needs a copy. MySQL has no foreign-data path to a Postgres server.
+Cloud warehouses, by their own federation features against `mvs-postgres` (or a Mixpeek namespace through it).
+These follow each vendor's documented feature and have not been run here, since each needs a paid account:
+
+| Warehouse | Path |
+|---|---|
+| Databricks | Lakehouse Federation: a PostgreSQL connection to `mvs-postgres`, then a foreign catalog |
+| BigQuery | `EXTERNAL_QUERY` over a Cloud SQL for PostgreSQL connection, where `postgres_fdw` imports `mvs-postgres`'s schemas |
+| Redshift | federated query over an RDS or Aurora PostgreSQL database, where `postgres_fdw` imports `mvs-postgres`'s schemas |
+| Snowflake | no PostgreSQL federation; a Python UDTF with an external access integration that calls Mixpeek's SQL endpoint, or Trino with its Snowflake connector |
+
+MySQL has no engine that reads another kind of database, so it needs a copy; MariaDB does it in place
+([mariadb.md](mariadb.md)).
 
 ## Checked on every engine
 
@@ -36,6 +48,8 @@ DuckDB 2.0.1:
 | PostgreSQL through `postgres_fdw` | 4 of 4 | 539 ms |
 | Trino, PostgreSQL connector | 3 of 3 | 3.5 s |
 | ClickHouse, `postgresql()` | 3 of 3 | 1.0 s |
+| MariaDB 11, CONNECT over ODBC | 3 of 3 | (added 2026-12-06) |
+| Spark 4.3, JDBC | 3 of 3 | (added 2026-12-06) |
 | DuckDB, `postgres` extension | 4 of 4 | 622 ms |
 | DuckDB in process | 4 of 4 | 9 ms |
 

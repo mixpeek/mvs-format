@@ -40,7 +40,7 @@ pass the conformance corpus.
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
 | End-to-end check (`lifecycle/`): Mixpeek and minipeek namespaces read live through DuckDB, Polars and pandas and exported to Parquet, equal to the API value by value | here: 7 production Mixpeek namespaces and minipeek's example, every stored value and vector equal; minipeek's leg runs in CI |
 | v2 generations to Arrow in the Rust library, with search over the index (RaBitQ codes, postings) | in progress |
-| SQL engines (`docs/sql/`, `sql/`): PostgreSQL through the `mvs-postgres` image (PL/Python and pgvector, no copy), and through it `postgres_fdw`, Trino, ClickHouse and DuckDB | here: `sql/e2e.py` in CI, every engine equal to the Python reader |
+| SQL engines (`docs/sql/`, `sql/`): PostgreSQL through the `mvs-postgres` image (PL/Python and pgvector, no copy), and through it `postgres_fdw`, Trino, ClickHouse, MariaDB, Spark and DuckDB | here: `sql/e2e.py` in CI, every engine equal to the Python reader |
 | DuckDB extension with vector search | planned |
 | The 2.0 changes (Part D) and the evolution rules (Part C) | planned |
 

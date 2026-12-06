@@ -90,7 +90,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.12"}
       - run: pip install -e 'python[duckdb,postgres]' 'psycopg[binary]'
-      - name: PostgreSQL, postgres_fdw, Trino, ClickHouse and DuckDB on minipeek's conformance namespace
+      - name: PostgreSQL, postgres_fdw, Trino, ClickHouse, MariaDB, Spark and DuckDB on minipeek's conformance namespace
         run: python sql/e2e.py conformance/minipeek --namespace ns_77046edabf --out sql-e2e.json
   reader:
     runs-on: ubuntu-latest
