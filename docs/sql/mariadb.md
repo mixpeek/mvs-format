@@ -14,8 +14,10 @@ SELECT count(*), max(n) FROM notes.docs;
 ```
 
 - `Memory=2` lets CONNECT sort and join; it holds one query's rows in memory and keeps nothing.
-- Name the columns you want, as above. Left to discover them, CONNECT sizes every text column at 255 characters,
-  which cuts long text and vectors.
+- Name the columns you want, as above. CONNECT takes no TEXT or BLOB columns, so text is `VARCHAR(n)`, and a row's
+  columns share MariaDB's 65,535-byte row limit (about 16,000 characters in utf8mb4). Left to discover them, CONNECT
+  sizes text columns itself: 255 characters on a narrow collection (cutting long text and vectors), and on a wide one
+  the table is refused for passing the row limit. Declare the columns a query needs, with widths that hold them.
 - MySQL itself has no engine that reads another kind of database (its FEDERATED engine reaches only MySQL servers),
   so reaching MVS from MySQL takes a copy. MariaDB is the drop-in that does it in place; MySQL clients and drivers
   connect to MariaDB unchanged.

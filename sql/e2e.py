@@ -268,10 +268,21 @@ def run(plane: str | None, namespace: str | None, keep: bool, mixpeek: tuple[str
             q("INSTALL SONAME 'ha_connect'")
             db = schema.replace("`", "")
             q(f"CREATE DATABASE IF NOT EXISTS `{db}`")
+            # Columns are declared from mvs-postgres's catalog: left to discover them, CONNECT sizes every text
+            # column at 1,024 characters, which overflows MariaDB's row limit on a wide collection
+            kinds = {"bigint": "BIGINT", "integer": "BIGINT", "double precision": "DOUBLE", "boolean": "BOOLEAN"}
+            cat = pg(PG_PORT, "mvs_reader")
             for t in exp:
+                cols = cat.execute(
+                    "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = %s "
+                    "AND table_name = %s ORDER BY ordinal_position", [schema, t]).fetchall()
+                # CONNECT takes no TEXT or BLOB, and a row's VARCHARs share MariaDB's 65,535-byte limit
+                # (4 bytes a character in utf8mb4), so the text columns split about 16,000 characters
+                width = max(64, min(4096, 16000 // max(1, sum(d not in kinds for _, d in cols))))
+                body = ", ".join(f"`{c}` {kinds.get(d, f'VARCHAR({width})')}" for c, d in cols)
                 odbc = (f"Driver=PostgreSQL Unicode;Server=127.0.0.1;Port={PG_PORT};Database=postgres;"
                         f"UID=mvs_reader;PWD={PW};")
-                q(f"CREATE OR REPLACE TABLE `{db}`.`{t}` ENGINE=CONNECT TABLE_TYPE=ODBC "
+                q(f"CREATE OR REPLACE TABLE `{db}`.`{t}` ({body}) ENGINE=CONNECT TABLE_TYPE=ODBC "
                   f"TABNAME='{schema}.{t}' OPTION_LIST='Memory=2' CONNECTION='{odbc}'")
             return q
 
