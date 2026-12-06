@@ -54,8 +54,8 @@ SELECT mvs.grant_reader('analyst');
 ## A Mixpeek namespace
 
 Mixpeek stores every namespace in MVS and answers SQL over it at `POST /v1/namespaces/{namespace}/sql`, applying
-your key's collection scope and each document's access list (on the hosted API once its security review is
-done; a standalone or dedicated Mixpeek turns it on with `NAMESPACE_SQL_ENABLED=1`). `mvs-postgres` can serve a Mixpeek namespace through
+your key's collection scope and each document's access list (served on api.mixpeek.com; a standalone or dedicated
+Mixpeek turns it on with `NAMESPACE_SQL_ENABLED=1`). `mvs-postgres` can serve a Mixpeek namespace through
 that endpoint, so every engine on this page reaches it:
 
 ```bash

@@ -41,6 +41,10 @@ DuckDB 2.0.1:
 
 Run it yourself: `python sql/e2e.py PLANE [--namespace NS]`.
 
+The same checks against a Mixpeek namespace on api.mixpeek.com (`sql/e2e.py --mixpeek`, 2026-12-06, a namespace
+minipeek pushed with `import-mvs`): PostgreSQL, `postgres_fdw`, Trino, ClickHouse and DuckDB's `postgres` extension
+3 of 3 each, every answer equal to Mixpeek's SQL endpoint.
+
 ## For agents
 
 The database describes itself. Every view, and every column of it, has a comment saying what it holds and how to use
