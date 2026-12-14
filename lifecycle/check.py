@@ -56,8 +56,11 @@ def api_documents(base: str, ns: str) -> tuple[dict, dict]:
     def call(method, path, body=None):
         r = urllib.request.Request(base.rstrip("/") + path, method=method, headers=h,
                                    data=json.dumps(body).encode() if body is not None else None)
-        with urllib.request.urlopen(r, timeout=120) as f:
-            return json.load(f)
+        try:
+            with urllib.request.urlopen(r, timeout=120) as f:
+                return json.load(f)
+        except urllib.error.HTTPError as e:  # name the route, so a changed API reads as which one
+            raise urllib.error.URLError(f"{method} {path}: HTTP {e.code} {e.read()[:300]!r}") from e
 
     cols = call("POST", "/v1/collections/list?include_system=true", {}).get("results", [])
     names = {c["collection_id"]: c.get("collection_name") for c in cols}
