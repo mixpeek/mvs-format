@@ -37,7 +37,7 @@ def test_duckdb_views_type_tagged_columns_as_json(tmp_path):
     con = mvs.duckdb(tmp_path)
     typ = {r[0]: r[1] for r in con.sql("DESCRIBE items").fetchall()}
     assert typ["metadata"] == "JSON" and typ["_extra"] == "JSON" and typ["document_id"] == "VARCHAR", typ
-    assert con.sql("SELECT metadata->>'$.src' FROM items LIMIT 1").fetchone()[0] == "t"
+    assert con.execute("SELECT metadata->>'$.src' FROM items LIMIT 1").fetchone()[0] == "t"
 
 
 def test_ipc_round_trip_keeps_the_extension(tmp_path):
