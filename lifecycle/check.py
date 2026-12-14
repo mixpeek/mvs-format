@@ -41,10 +41,15 @@ import mvs
 # What the API adds when it answers a read, and what it hides; neither is a stored value to compare.
 API_COMPUTED = {"vector_hydration_incomplete", "searchable_at", "_vectors", "score", "_score"}
 API_HIDDEN = {"_mvs_namespace", "internal_id"}
+# Stored on a document and left out of Mixpeek's document response (shared/collection/documents/models.py excludes the
+# root lineage fields; the embedder record stays internal). minipeek returns Mixpeek's response shapes since 12-10.
+DOCUMENT_UNSHOWN = {"root_object_id", "source_object_id"}
+DOCUMENT_UNSHOWN_PREFIXES = ("_internal.embedder",)
 VOLATILE = {"_internal.last_accessed_at"}
 # A bucket object's row: its identity is the object id and the bucket's system collection, and the objects endpoint
 # shows neither those columns nor these two stored paths.
-OBJECT_UNSHOWN = {"document_id", "collection_id", "edges", "_internal.collection_id"}  # rewritten by reads, so it moves between any two snapshots
+# body (a schema field whose value lives in a blob), and _content_hash, are not returned by the objects endpoint.
+OBJECT_UNSHOWN = {"document_id", "collection_id", "edges", "_internal.collection_id", "body", "_content_hash"}  # rewritten by reads, so it moves between any two snapshots
 
 
 def api_documents(base: str, ns: str) -> tuple[dict, dict]:
@@ -101,6 +106,41 @@ def leaves(x, p=""):
         yield p, x
 
 
+def _instant(x):
+    """An epoch number or an ISO 8601 string as an aware datetime, or None."""
+    from datetime import datetime, timezone
+
+    try:
+        if isinstance(x, (int, float)) and not isinstance(x, bool):
+            return datetime.fromtimestamp(x, timezone.utc)
+        if isinstance(x, str) and len(x) >= 19 and x[4] == "-" and x[10] in "T ":
+            d = datetime.fromisoformat(x.replace("Z", "+00:00"))
+            return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return None
+    return None
+
+
+def _blobs(x):
+    """A list of blobs as (blob_id, property, value): the store keeps the value under `data`, the API under
+    `properties.value`."""
+    if not (isinstance(x, list) and x and all(isinstance(b, dict) and "blob_id" in b for b in x)):
+        return None
+    return sorted((str(b.get("blob_id")), str(b.get("property")),
+                   json.dumps(b["data"] if "data" in b else (b.get("properties") or {}).get("value"), sort_keys=True))
+                  for b in x)
+
+
+def same(stored, shown) -> bool:
+    if stored == shown or json.dumps(stored, sort_keys=True) == json.dumps(shown, sort_keys=True):
+        return True
+    a, b = _instant(stored), _instant(shown)
+    if a is not None and b is not None and not isinstance(stored, str):
+        return abs((a - b).total_seconds()) < 1e-3  # the same instant, stored as epoch seconds, shown as ISO 8601
+    sa, sb = _blobs(stored), _blobs(shown)
+    return sa is not None and sa == sb
+
+
 def row_payload(row: dict, vector_cols: set, json_cols: set) -> tuple[dict, dict]:
     """A SQL row back to (stored payload, vectors): the columns tagged as JSON text parsed, `_extra` values put back."""
     p, vecs = {}, {}
@@ -141,13 +181,15 @@ def compare(rows: list[dict], vector_cols: set, json_cols: set, api: dict, tally
         for path, v in leaves(p):
             if v is None or path in VOLATILE or path.split(".")[0] in API_HIDDEN:
                 continue
-            if is_object and path in OBJECT_UNSHOWN:
+            if is_object and (path in OBJECT_UNSHOWN or (path == "metadata" and v == {})):
+                continue
+            if not is_object and (path in DOCUMENT_UNSHOWN or path.startswith(DOCUMENT_UNSHOWN_PREFIXES)):
                 continue
             tally["values"] += 1
             w = A.get(path, None)
             if path not in A:
                 tally["values_not_in_api"][path] = tally["values_not_in_api"].get(path, 0) + 1
-            elif w == v or json.dumps(w, sort_keys=True) == json.dumps(v, sort_keys=True):
+            elif same(v, w):
                 tally["values_equal"] += 1
             else:
                 tally["values_differ"][path] = tally["values_differ"].get(path, 0) + 1
