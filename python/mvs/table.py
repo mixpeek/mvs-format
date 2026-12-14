@@ -26,9 +26,18 @@ from .namespace import Namespace
 
 # `_mvs_namespace` and `internal_id` are tenancy tags Mixpeek's API never shows.
 RESERVED = ("document_id", "collection_id", "metadata", "_internal", "_vectors", "_extra", "_mvs_namespace", "internal_id")
-# Field metadata on a utf8 column whose values are JSON text (spec/sql-tables.md section 3). A string value that only
-# looks like JSON ('{}') stays untagged, so a reader decodes exactly the columns tagged.
-JSON_TAG = {b"mvs.encoding": b"json"}
+# Field metadata on a utf8 column whose values are JSON text (spec/sql-tables.md section 3): Arrow's canonical JSON
+# extension type, which DuckDB, pyarrow and Polars read as JSON, plus `mvs.encoding = json`, kept for readers of
+# 0.x until the next minor version. A string value that only looks like JSON ('{}') stays untagged, so a reader decodes
+# exactly the columns tagged.
+JSON_TAG = {b"ARROW:extension:name": b"arrow.json", b"ARROW:extension:metadata": b"", b"mvs.encoding": b"json"}
+VECTOR_DTYPES = {"float32": pa.float32(), "float16": pa.float16()}
+
+
+def is_json(metadata: dict | None) -> bool:
+    """Whether field metadata marks a utf8 column as JSON text: `arrow.json`, or the older `mvs.encoding = json`."""
+    m = metadata or {}
+    return m.get(b"ARROW:extension:name") == b"arrow.json" or m.get(b"mvs.encoding") == b"json"
 ARROW = {"string": pa.utf8(), "text": pa.utf8(), "integer": pa.int64(), "number": pa.float64(), "float": pa.float64(),
          "boolean": pa.bool_(), "date": pa.date32(), "datetime": pa.timestamp("us", tz="UTC"),
          "image": pa.utf8(), "audio": pa.utf8(), "video": pa.utf8(), "pdf": pa.utf8(), "excel": pa.utf8()}
@@ -108,7 +117,10 @@ def _fits(v: Any, t: pa.DataType) -> bool:
         return False
 
 
-def _vector_field(name: str, vals: list) -> tuple[pa.Field, pa.Array]:
+def _vector_field(name: str, vals: list, dtype: str = "float32") -> tuple[pa.Field, pa.Array]:
+    """Dense and multi-vector values as `dtype`. float16 is exact for a vector read from a compacted generation (stored
+    at f16 precision) and rounds one read from a WAL commit, which holds the f32 the writer sent."""
+    et, nt = VECTOR_DTYPES[dtype], np.dtype(dtype)
     sample = next((v for v in vals if v is not None), None)
     if isinstance(sample, dict):  # sparse
         t = pa.struct([("indices", pa.list_(pa.int32())), ("values", pa.list_(pa.float32()))])
@@ -118,23 +130,24 @@ def _vector_field(name: str, vals: list) -> tuple[pa.Field, pa.Array]:
     a0 = np.asarray(sample)
     if a0.ndim == 2:  # multi-vector
         dim = a0.shape[1]
-        t = pa.list_(pa.list_(pa.float32(), dim))
+        t = pa.list_(pa.list_(et, dim))
         return pa.field(name, t, metadata={"kind": "multi", "dim": str(dim)}), pa.array(
-            [None if v is None else np.asarray(v, np.float32).tolist() for v in vals], t)
+            [None if v is None else list(np.asarray(v, nt)) for v in vals], t)
     dims = {len(v) for v in vals if v is not None}
     dim = dims.pop() if len(dims) == 1 else None
-    t = pa.list_(pa.float32(), dim) if dim else pa.list_(pa.float32())
-    flat = [None if v is None else np.asarray(v, np.float32) for v in vals]
+    t = pa.list_(et, dim) if dim else pa.list_(et)
+    flat = [None if v is None else np.asarray(v, nt) for v in vals]
     if dim:
         valid = np.array([v is not None for v in flat])
-        data = np.stack([v if v is not None else np.zeros(dim, np.float32) for v in flat]) if flat else np.zeros((0, dim), np.float32)
-        arr = pa.FixedSizeListArray.from_arrays(pa.array(data.reshape(-1), pa.float32()), dim, mask=pa.array(~valid))
+        data = np.stack([v if v is not None else np.zeros(dim, nt) for v in flat]) if flat else np.zeros((0, dim), nt)
+        arr = pa.FixedSizeListArray.from_arrays(pa.array(data.reshape(-1), et), dim, mask=pa.array(~valid))
     else:
-        arr = pa.array([None if v is None else v.tolist() for v in flat], t)
+        arr = pa.array([None if v is None else list(v) for v in flat], t)
     return pa.field(name, t, metadata={"kind": "dense", **({"dim": str(dim)} if dim else {})}), arr
 
 
-def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: bool, meta: dict) -> pa.Table:
+def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: bool, meta: dict,
+           vector_dtype: str = "float32") -> pa.Table:
     """rows: (document id, payload, vectors)."""
     payloads = [p for _, p, _ in rows]
     fields = []
@@ -180,7 +193,7 @@ def _table(rows: list[tuple[str, dict, dict]], schema: dict | None, vectors: boo
     if vectors:
         names = sorted({n for _, _, v in rows for n in v})
         if names:
-            vf = [_vector_field(n, [v.get(n) for _, _, v in rows]) for n in names]
+            vf = [_vector_field(n, [v.get(n) for _, _, v in rows], vector_dtype) for n in names]
             st = pa.StructArray.from_arrays([a for _, a in vf], fields=[f for f, _ in vf])
             schema_fields.append(pa.field("_vectors", st.type))
             arrays.append(st)
@@ -207,11 +220,16 @@ def is_system(name: str, payload: dict) -> bool:
 
 
 def tables(ns: Namespace, at: int | None = None, vectors: bool = False, schemas: dict | None = None,
-           include_system: bool = False, names: dict | None = None) -> dict[str, pa.Table]:
+           include_system: bool = False, names: dict | None = None, vector_dtype: str = "float32") -> dict[str, pa.Table]:
     """Every collection of the namespace as an Arrow table, all read at the same commit.
+
+    `vector_dtype="float16"` returns dense and multi-vector columns as halffloat, half the memory of float32 and exact
+    for vectors read from a compacted generation, which stores them at f16 precision.
 
     MVS stores collection ids, not names, so a table is named by its collection id unless `names` maps ids to names
     ({"col_cd0127840b": "products"}, as Mixpeek's collection list returns them)."""
+    if vector_dtype not in VECTOR_DTYPES:
+        raise ValueError(f"vector_dtype must be one of {', '.join(VECTOR_DTYPES)}, not {vector_dtype!r}")
     pin = ns.head() if at is None else at
     groups: dict[str, list] = {}
     for pid, p in ns.documents(at=pin, vectors=vectors).items():
@@ -220,7 +238,7 @@ def tables(ns: Namespace, at: int | None = None, vectors: bool = False, schemas:
             continue
         groups.setdefault(name, []).append((pid, p["payload"], p["vectors"]))
     meta = {"mvs.namespace": ns.id, "mvs.commit": pin}
-    return {name: _table(rows, (schemas or {}).get(name), vectors, {**meta, "mvs.collection": name})
+    return {name: _table(rows, (schemas or {}).get(name), vectors, {**meta, "mvs.collection": name}, vector_dtype)
             for name, rows in sorted(groups.items())}
 
 

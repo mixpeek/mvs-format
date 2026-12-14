@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from .namespace import open as open_plane
-from .table import tables
+from .table import is_json, tables
 
 
 def _tables(root, namespace=None, **kw):
@@ -60,16 +60,32 @@ def views(con, schema: str, ts: dict) -> None:
                     dim = (v.metadata or {}).get(b"dim")
                     if dim and (v.metadata or {}).get(b"kind") == b"dense":
                         cols.append(f'"_vectors"."{v.name}"::FLOAT[{int(dim)}] AS "{v.name}"')
-            cols.append(f'"{f.name}"')
+                cols.append(f'"{f.name}"')
+            elif is_json(f.metadata):  # JSON text, as DuckDB's JSON type: DuckDB 1.3 reads `arrow.json` as VARCHAR
+                cols.append(f'"{f.name}"::JSON AS "{f.name}"')
+            else:
+                cols.append(f'"{f.name}"')
         sel = ", ".join(cols)
         con.execute(f'CREATE OR REPLACE VIEW "{name}" AS SELECT {sel} FROM "__mvs_{name}"')
         con.execute(f'CREATE OR REPLACE VIEW "{schema}"."{name}" AS SELECT {sel} FROM "__mvs_{name}"')
 
 
+def _without_extensions(t):
+    """The table with Arrow extension tags dropped from its field metadata, for engines that refuse an extension
+    type they do not know (Polars 1.33 refuses `arrow.json`). JSON columns stay utf8 and keep `mvs.encoding`."""
+    import pyarrow as pa
+
+    def strip(f):
+        m = {k: v for k, v in (f.metadata or {}).items() if not k.startswith(b"ARROW:extension:")}
+        return f.with_metadata(m or None)
+
+    return t.cast(pa.schema([strip(f) for f in t.schema], metadata=t.schema.metadata))
+
+
 def polars(root, collection: str | None = None, namespace: str | None = None, **kw):
     pl = _need("polars", "polars")
     ns, ts = _tables(root, namespace, **kw)
-    return pl.from_arrow(_one(ts, collection, ns.id)).lazy()
+    return pl.from_arrow(_without_extensions(_one(ts, collection, ns.id))).lazy()
 
 
 def pandas(root, collection: str | None = None, namespace: str | None = None, **kw):

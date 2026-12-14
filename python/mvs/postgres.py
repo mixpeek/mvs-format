@@ -30,7 +30,7 @@ from datetime import date, datetime
 import pyarrow as pa
 
 from .namespace import open as open_plane
-from .table import tables as _tables
+from .table import is_json, tables as _tables
 
 # Reads per (root, namespace): the Arrow tables at one commit, and when the head was last checked.
 _CACHE: dict = {}
@@ -47,7 +47,7 @@ def literal(s: str) -> str:
 
 def pg_type(t: pa.DataType, meta: dict | None = None) -> str:
     meta = meta or {}
-    if meta.get(b"mvs.encoding") == b"json":
+    if is_json(meta):
         return "jsonb"
     if pa.types.is_boolean(t):
         return "boolean"
@@ -108,7 +108,7 @@ def _describe(f: pa.Field) -> str:
     }
     if f.name in fixed:
         return fixed[f.name]
-    json_text = (f.metadata or {}).get(b"mvs.encoding") == b"json"
+    json_text = is_json(f.metadata)
     return f"Field {f.name} of the document payload" + (" (JSON)." if json_text else ".")
 
 

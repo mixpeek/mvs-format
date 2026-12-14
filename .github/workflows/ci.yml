@@ -100,6 +100,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: reader}
+      - name: Rust Arrow dependencies are arrow-rs only, never arrow2 or a fork
+        run: scripts/check_arrow_crates.sh
       - run: cargo test --locked --manifest-path reader/Cargo.toml
       - run: cargo build --release --locked --manifest-path reader/Cargo.toml
       - name: every valid namespace passes v2-fsck, with the same WAL running setsum the Python reader recorded

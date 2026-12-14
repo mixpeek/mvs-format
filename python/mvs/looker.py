@@ -37,7 +37,7 @@ import pyarrow as pa
 
 from .connectors import _need, views as _views
 from .namespace import open as open_plane
-from .table import tables as _tables
+from .table import is_json, tables as _tables
 
 # Looker's PostgreSQL dialect writes its timeframes with TO_CHAR, which DuckDB lacks. A query that uses it is
 # transpiled from Postgres to DuckDB (sqlglot, which maps TO_CHAR to STRFTIME); sqlglot misreads the fill-mode names,
@@ -167,7 +167,7 @@ def view(name: str, t: pa.Table, schema: str) -> tuple[str, str]:
     for i, f in enumerate(t.schema):
         if f.name == "_vectors":
             continue
-        json_text = (f.metadata or {}).get(b"mvs.encoding") == b"json"
+        json_text = is_json(f.metadata)
         _fields([f.name], f.type, t.column(i), json_text, taken, out)
     for kind, fname, attrs in out:
         if fname == "document_id":

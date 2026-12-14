@@ -44,7 +44,9 @@ Column order: identity, customer fields, `metadata`, `_internal`, vectors, `_ext
 - Vector columns: dense is `fixed_size_list<float32>[dim]`, multi-vector is
   `list<fixed_size_list<float32>[dim]>`, sparse is `struct<indices: list<int32>, values: list<float32>>`.
   Dimension, distance, model and `feature_uri` are in the field's metadata. Vectors are off unless asked
-  for, because they are most of a row's bytes.
+  for, because they are most of a row's bytes. A reader MAY offer `halffloat` in place of `float32` for dense and
+  multi-vector values when asked (`vector_dtype="float16"` in the Python reader): exact for vectors read from a
+  compacted generation, rounded for vectors read from a WAL commit, and half the memory.
 - A vector read from a compacted generation has f16 precision: the generation keeps dense vectors only in its
   rerank rows, as f16 (`format-v2.md` B.3.2). A vector read from a WAL commit is the f32 the writer sent. Mixpeek's
   API returns the same f16 values for compacted documents.
@@ -76,8 +78,12 @@ From the collection's output schema:
 - **Schema changes.** The table's schema is the output schema at the pinned commit. A query never sees
   two schemas.
 - **JSON text.** Every `utf8` column whose values are JSON text (`metadata`, `_extra`, an object or array
-  column with no declared shape, and `_internal` when it is not a struct) carries the Arrow field metadata
-  `mvs.encoding = json`. A string value that only looks like JSON (`"{}"`) stays a plain string in an untagged
+  column with no declared shape, and `_internal` when it is not a struct) carries Arrow's canonical JSON extension
+  type in its field metadata (`ARROW:extension:name = arrow.json`, empty `ARROW:extension:metadata`), and also
+  `mvs.encoding = json`, which readers of earlier versions look for. `mvs.encoding` is removed in the next minor
+  version; a reader recognises either. Engines that refuse an extension type they do not know get the column as
+  plain `utf8` with `mvs.encoding` only (Polars 1.33 refuses `arrow.json`), and DuckDB views cast it to `JSON`
+  (DuckDB 1.3 reads `arrow.json` as `VARCHAR`). A string value that only looks like JSON (`"{}"`) stays a plain string in an untagged
   column, so a reader decodes exactly the tagged columns and gets the stored values back.
 - **Names.** Column names are the keys exactly. A key containing `.` is one name that SQL quotes
   (`"a.b"`), never a path.
