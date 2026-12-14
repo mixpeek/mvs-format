@@ -18,3 +18,8 @@ from MVS is an Arrow table, which Vortex's Python library writes as a Vortex fil
 
 **What MVS took from Vortex:** a publish workflow on PyPI's trusted publishing, with no stored token, and the DCO
 sign-off check. Planned: reading every released writer's output with the current reader on a schedule.
+
+## Upstream log
+
+| date | change | decision |
+|---|---|---|

@@ -19,3 +19,8 @@ namespaces: the Parquet files hold exactly the rows read live, and both equal th
 **When to use which.** Use Parquet when you want a portable snapshot for any analytics tool. Use MVS in place when you
 need the current namespace, its vectors and its indexes, with no copy to keep in sync. Mixpeek does not keep a
 Parquet copy of a namespace; an export is made when you ask for one.
+
+## Upstream log
+
+| date | change | decision |
+|---|---|---|

@@ -23,3 +23,8 @@ where they are, through Arrow, so no second copy goes stale.
 
 **What MVS took from Iceberg:** the rule that a reader refuses a format version it does not know, and integrations as
 optional extras of one package.
+
+## Upstream log
+
+| date | change | decision |
+|---|---|---|
