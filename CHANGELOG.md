@@ -10,6 +10,9 @@ Spec versions (2.0-draft) are separate from package versions.
 
 - `index/`, `mvs-index`: builds, appends to and searches v2 generations on a local disk or S3 with no server; the
   MVS shard's index code now lives here.
+- `mvs-index plan`, `encode` and `finish`: a build in three steps, so the encode step can run in other processes or
+  on other machines (`gen::plan`, `encode_partition`, `stage_write`, `stage_read`, `finish`). `--writer-uid` fixes
+  the generation id; with it, the split build and `build --local` write the same bytes.
 - `rq4` codes (spec B.4.6) and optional code copies, numeric code columns and footer copies (B.7.9), each read
   and verified by the Python reader too (`mvs.accel.verify`, run by `python -m mvs check`).
 - `bench/`: a reproducible comparison with Lance, Parquet, Iceberg, Vortex and Arrow IPC.

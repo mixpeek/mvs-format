@@ -53,6 +53,64 @@ enum Cmd {
         local: bool,
         #[arg(long, default_value_t = 20)]
         iters: usize,
+        /// The writer id in the generation id; this process's id when absent.
+        #[arg(long)]
+        writer_uid: Option<u32>,
+    },
+    /// Step 1 of a build split across processes (the compactor's layout): which rows go to which partition.
+    /// Writes JSON `{"dim", "rows", "partitions": [[row index, ...], ...]}`.
+    Plan {
+        #[arg(long)]
+        vectors: String,
+        #[arg(long, default_value = "cosine")]
+        metric: String,
+        #[arg(long, default_value_t = 2048)]
+        partition_rows: usize,
+        #[arg(long)]
+        out: String,
+    },
+    /// Step 2, on any machine: encode some partitions' cluster objects into a stage directory. `vectors` holds
+    /// those partitions' rows back to back and `ids` their ids in the same order (JSONL, each with `"id"`);
+    /// `parts` is JSON `[{"pid", "start", "len"}]` naming each partition's rows in them.
+    Encode {
+        #[arg(long)]
+        vectors: String,
+        #[arg(long)]
+        ids: String,
+        #[arg(long)]
+        parts: String,
+        #[arg(long)]
+        stage: String,
+        #[arg(long, default_value = "cosine")]
+        metric: String,
+        #[arg(long, default_value = "rabitq1")]
+        codes: String,
+    },
+    /// Step 3: make the generation current from every partition's staged object. `payloads` is every row's
+    /// payload and id; the vectors are not read again.
+    Finish {
+        #[arg(long)]
+        uri: String,
+        #[arg(long)]
+        ns: String,
+        #[arg(long)]
+        payloads: String,
+        #[arg(long)]
+        stage: String,
+        #[arg(long)]
+        dim: usize,
+        #[arg(long, default_value = "e")]
+        field: String,
+        #[arg(long, default_value = "cosine")]
+        metric: String,
+        #[arg(long)]
+        keyword: Vec<String>,
+        #[arg(long)]
+        numeric: Vec<String>,
+        #[arg(long, default_value = "rabitq1")]
+        codes: String,
+        #[arg(long)]
+        writer_uid: Option<u32>,
     },
     /// Append rows as WAL commits of `batch` rows each, printing each commit's latency and writes.
     Append {
@@ -133,6 +191,28 @@ fn read_npy(path: &str) -> Result<(usize, usize, Vec<f32>)> {
     Ok((dims[0], dims[1], v))
 }
 
+/// Rows from a JSONL of payloads, each with its id under `"id"`, with no vectors.
+fn read_payload_rows(payloads: &str) -> Result<Vec<gen::Row>> {
+    let f = std::io::BufReader::new(std::fs::File::open(payloads).with_context(|| format!("reading {payloads}"))?);
+    let mut rows = Vec::new();
+    for (i, line) in f.lines().enumerate() {
+        let mut payload: serde_json::Map<String, serde_json::Value> = serde_json::from_str(&line?)?;
+        let id = match payload.remove("id").with_context(|| format!("row {i} has no id"))? {
+            serde_json::Value::String(s) => s,
+            other => other.to_string(),
+        };
+        rows.push(gen::Row { id, vector: Vec::new(), payload });
+    }
+    Ok(rows)
+}
+
+#[derive(serde::Deserialize)]
+struct Part {
+    pid: u32,
+    start: usize,
+    len: usize,
+}
+
 /// Rows from a `.npy` of vectors and a JSONL of payloads in the same order, each with its id under `"id"`.
 fn read_rows(vectors: &str, payloads: &str) -> Result<Vec<gen::Row>> {
     let (n, dim, v) = read_npy(vectors)?;
@@ -185,12 +265,64 @@ fn main() -> Result<()> {
                 );
             }
         }
-        Cmd::Build { uri, ns, vectors, payloads, field, metric: m, keyword, numeric, partition_rows, codes, local, iters } => {
+        Cmd::Plan { vectors, metric: m, partition_rows, out } => {
+            let (n, dim, v) = read_npy(&vectors)?;
+            let t = std::time::Instant::now();
+            let opts = gen::BuildOpts { metric: metric(&m)?, partition_rows, global: false, ..Default::default() };
+            let partitions = gen::plan(&v, dim, &opts);
+            std::fs::write(&out, serde_json::to_vec(&serde_json::json!({"dim": dim, "rows": n, "partitions": partitions}))?)?;
+            println!("{}", serde_json::json!({"rows": n, "dim": dim, "partitions": partitions.len(), "seconds": t.elapsed().as_secs_f64()}));
+        }
+        Cmd::Encode { vectors, ids, parts, stage, metric: m, codes } => {
+            use rayon::prelude::*;
+            let (n, dim, v) = read_npy(&vectors)?;
+            let rows = read_payload_rows(&ids)?;
+            ensure!(rows.len() == n, "{ids} has {} rows, {vectors} {n}", rows.len());
+            let parts: Vec<Part> = serde_json::from_slice(&std::fs::read(&parts)?)?;
+            let opts = gen::BuildOpts {
+                metric: metric(&m)?,
+                codes: mvs_index::rangeread::build::Codes::from_tag(Some(&codes))?,
+                global: false,
+                ..Default::default()
+            };
+            let t = std::time::Instant::now();
+            let dir = std::path::Path::new(&stage);
+            let bytes: Vec<u64> = parts
+                .par_iter()
+                .map(|p| {
+                    ensure!(p.start + p.len <= n, "partition {} names rows past the {n} given", p.pid);
+                    let ids = rows[p.start..p.start + p.len].iter().map(|r| r.id.clone()).collect();
+                    let b = gen::encode_partition(p.pid, dim, ids, v[p.start * dim..(p.start + p.len) * dim].to_vec(), &opts)?;
+                    gen::stage_write(dir, p.pid, &b)?;
+                    Ok(b.bytes.len() as u64)
+                })
+                .collect::<Result<_>>()?;
+            println!(
+                "{}",
+                serde_json::json!({"partitions": parts.len(), "rows": n, "bytes": bytes.iter().sum::<u64>(), "seconds": t.elapsed().as_secs_f64()})
+            );
+        }
+        Cmd::Finish { uri, ns, payloads, stage, dim, field, metric: m, keyword, numeric, codes, writer_uid } => {
+            let rows = read_payload_rows(&payloads)?;
+            let store = Store::open(&uri)?;
+            let t = std::time::Instant::now();
+            let codes = mvs_index::rangeread::build::Codes::from_tag(Some(&codes))?;
+            let opts = gen::BuildOpts { field, metric: metric(&m)?, keyword, numeric, codes, global: false, writer_uid, ..Default::default() };
+            let built = gen::stage_read(std::path::Path::new(&stage))?;
+            let read_s = t.elapsed().as_secs_f64();
+            let done = gen::finish(&store, &ns, rows, dim, built, &opts)?;
+            let mut out = serde_json::to_value(&done)?;
+            out["seconds"] = serde_json::json!(t.elapsed().as_secs_f64());
+            out["stage_read_seconds"] = serde_json::json!(read_s);
+            out["writes"] = serde_json::to_value(store.writes())?;
+            println!("{out}");
+        }
+        Cmd::Build { uri, ns, vectors, payloads, field, metric: m, keyword, numeric, partition_rows, codes, local, iters, writer_uid } => {
             let rows = read_rows(&vectors, &payloads)?;
             let store = Store::open(&uri)?;
             let t = std::time::Instant::now();
             let codes = mvs_index::rangeread::build::Codes::from_tag(Some(&codes))?;
-            let opts = gen::BuildOpts { field, metric: metric(&m)?, partition_rows, keyword, numeric, codes, global: !local, iters, ..Default::default() };
+            let opts = gen::BuildOpts { field, metric: metric(&m)?, partition_rows, keyword, numeric, codes, global: !local, iters, writer_uid, ..Default::default() };
             let built = gen::build(&store, &ns, rows, &opts)?;
             let mut out = serde_json::to_value(&built)?;
             out["seconds"] = serde_json::json!(t.elapsed().as_secs_f64());

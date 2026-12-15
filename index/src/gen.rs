@@ -53,6 +53,10 @@ pub struct BuildOpts {
     pub iters: usize,
     /// Keyword values holding at most this share of the rows get code copies.
     pub copy_share: f64,
+    /// The writer id in the generation id (`g-<frontier>-<uid>`), which every key of the generation carries.
+    /// `None` takes this process's id. A build split across processes ([`plan`], [`encode_partition`],
+    /// [`finish`]) names one, and so does a build whose bytes must be reproducible.
+    pub writer_uid: Option<u32>,
 }
 
 impl Default for BuildOpts {
@@ -69,6 +73,7 @@ impl Default for BuildOpts {
             global: true,
             iters: 20,
             copy_share: 0.125,
+            writer_uid: None,
         }
     }
 }
@@ -375,39 +380,186 @@ pub fn build(store: &Store, ns: &str, rows: Vec<Row>, opts: &BuildOpts) -> Resul
         ensure!(e.to_string().contains("exists"), "{e:#}");
     }
 
-    let frontier = Position(opts.frontier);
-    let gen = keys::gen_id(frontier, std::process::id());
-    let cosine = opts.metric == METRIC_COSINE;
+    let built = encode_all(&rows, dim, opts)?;
+    finish_built(store, &nsid, rows, dim, built, opts)
+}
+
+/// The rows of each partition of the compactor's layout (`BuildOpts::global` false): row indexes into
+/// `vectors`, partition `p` at index `p`. Centroids are trained on a sample and every row goes to its nearest,
+/// so the answer depends on the vectors and `partition_rows` alone.
+pub fn plan(vectors: &[f32], dim: usize, opts: &BuildOpts) -> Vec<Vec<usize>> {
+    let n = vectors.len() / dim.max(1);
+    let parts = n.div_ceil(opts.partition_rows.max(1));
+    partition(vectors, dim, parts, opts.metric == METRIC_COSINE)
+}
+
+/// One partition's cluster object: its sub-clusters, codes, SQ4 rows and rerank rows. A pure function of the
+/// partition's number, ids and vectors (the sub-cluster k-means is seeded by `pid`), so any process may run it.
+pub fn encode_partition(
+    pid: u32,
+    dim: usize,
+    ids: Vec<String>,
+    vectors: Vec<f32>,
+    opts: &BuildOpts,
+) -> Result<crate::rangeread::build::BuiltObject> {
+    cluster::encode_with(pid, &ClusterRows { dim, metric: opts.metric, ids, vectors }, opts.codes)
+}
+
+/// A cluster object as a worker hands it to [`finish`]: `<pid>.blk` holds the object's bytes, `<pid>.meta` what
+/// the head and the id run need of it (each sub-cluster's place, centroid and ids), with the bytes' length and
+/// xxh3 so a truncated or swapped file is refused.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Staged {
+    pid: u32,
+    len: u64,
+    xxh3: u64,
+    /// Per sub-cluster, `ClusterRef`'s fields in declaration order.
+    clusters: Vec<(u32, u64, u32, u64, u32, u64, u32, u64, u32, u32, u64)>,
+    centroids: Vec<Vec<f32>>,
+    ids: Vec<Vec<String>>,
+}
+
+/// Write partition `pid`'s object under `dir` for [`stage_read`].
+pub fn stage_write(dir: &std::path::Path, pid: u32, b: &crate::rangeread::build::BuiltObject) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let meta = Staged {
+        pid,
+        len: b.bytes.len() as u64,
+        xxh3: xxh3_64(&b.bytes),
+        clusters: b
+            .clusters
+            .iter()
+            .map(|c| {
+                (c.object, c.code_off, c.code_len, c.ids_off, c.ids_len, c.sq_off, c.sq_len, c.rerank_off, c.row_bytes, c.n, c.code_xxh3)
+            })
+            .collect(),
+        centroids: b.centroids.clone(),
+        ids: b.ids.clone(),
+    };
+    std::fs::write(dir.join(format!("{pid:06}.blk")), &b.bytes)?;
+    // The meta last: a partition whose meta exists has its whole object.
+    std::fs::write(dir.join(format!("{pid:06}.meta")), rmp_serde::to_vec(&meta)?)?;
+    Ok(())
+}
+
+/// Every staged object under `dir`, by partition number, each checked against its recorded length and xxh3.
+pub fn stage_read(dir: &std::path::Path) -> Result<Vec<(u32, crate::rangeread::build::BuiltObject)>> {
+    let mut names: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .with_context(|| format!("reading {}", dir.display()))?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "meta"))
+        .collect();
+    names.sort();
+    names
+        .par_iter()
+        .map(|m| {
+            let meta: Staged = rmp_serde::from_slice(&std::fs::read(m)?)?;
+            let bytes = std::fs::read(m.with_extension("blk"))?;
+            ensure!(
+                bytes.len() as u64 == meta.len && xxh3_64(&bytes) == meta.xxh3,
+                "{}: the object is not the one its meta records",
+                m.display()
+            );
+            let clusters = meta
+                .clusters
+                .into_iter()
+                .map(|c| crate::rangeread::format::ClusterRef {
+                    object: c.0,
+                    code_off: c.1,
+                    code_len: c.2,
+                    ids_off: c.3,
+                    ids_len: c.4,
+                    sq_off: c.5,
+                    sq_len: c.6,
+                    rerank_off: c.7,
+                    row_bytes: c.8,
+                    n: c.9,
+                    code_xxh3: c.10,
+                })
+                .collect();
+            // `sq` is the SQ4 sections again, which the object's bytes already hold and `finish` does not read.
+            Ok((meta.pid, crate::rangeread::build::BuiltObject { bytes, clusters, centroids: meta.centroids, sq: Vec::new(), ids: meta.ids }))
+        })
+        .collect()
+}
+
+/// Every partition's cluster object, in this process: the global layout, or [`plan`] then
+/// [`encode_partition`] for each partition in parallel.
+fn encode_all(rows: &[Row], dim: usize, opts: &BuildOpts) -> Result<Vec<(u32, crate::rangeread::build::BuiltObject)>> {
     let n = rows.len();
     let mut vectors: Vec<f32> = Vec::with_capacity(n * dim);
-    for r in &rows {
+    for r in rows {
         vectors.extend_from_slice(&r.vector);
     }
-    // Partitions, then one cluster object each, built in parallel.
-    let built: Vec<(u32, crate::rangeread::build::BuiltObject)> = if opts.global {
-        global_layout(&rows, &vectors, dim, opts)?
-    } else {
-        let parts = n.div_ceil(opts.partition_rows.max(1));
-        let groups = partition(&vectors, dim, parts, cosine);
-        groups
-            .par_iter()
-            .enumerate()
-            .map(|(pid, members)| {
-                let mut v = Vec::with_capacity(members.len() * dim);
-                for &i in members {
-                    v.extend_from_slice(&vectors[i * dim..(i + 1) * dim]);
-                }
-                let rows_in = ClusterRows {
-                    dim,
-                    metric: opts.metric,
-                    ids: members.iter().map(|&i| rows[i].id.clone()).collect(),
-                    vectors: v,
-                };
-                cluster::encode_with(pid as u32, &rows_in, opts.codes).map(|b| (pid as u32, b))
-            })
-            .collect::<Result<_>>()?
-    };
-    drop(vectors);
+    if opts.global {
+        return global_layout(rows, &vectors, dim, opts);
+    }
+    plan(&vectors, dim, opts)
+        .par_iter()
+        .enumerate()
+        .map(|(pid, members)| {
+            let mut v = Vec::with_capacity(members.len() * dim);
+            for &i in members {
+                v.extend_from_slice(&vectors[i * dim..(i + 1) * dim]);
+            }
+            let ids = members.iter().map(|&i| rows[i].id.clone()).collect();
+            encode_partition(pid as u32, dim, ids, v, opts).map(|b| (pid as u32, b))
+        })
+        .collect()
+}
+
+/// Make a generation of namespace `ns` current from cluster objects built elsewhere ([`encode_partition`], read
+/// back with [`stage_read`]): `rows` are every row's id and payload (their vectors are not read), `built` the
+/// objects by partition number. The namespace must have no generation. With one `BuildOpts::writer_uid`, the
+/// bytes are those [`build`] writes for the same rows.
+pub fn finish(
+    store: &Store,
+    ns: &str,
+    rows: Vec<Row>,
+    dim: usize,
+    mut built: Vec<(u32, crate::rangeread::build::BuiltObject)>,
+    opts: &BuildOpts,
+) -> Result<Built> {
+    let nsid = NamespaceId::new(ns.to_string()).map_err(|e| anyhow::anyhow!("{e}"))?;
+    ensure!(!rows.is_empty(), "no rows to build");
+    ensure!(dim > 0, "vectors of dimension 0");
+    built.sort_by_key(|(pid, _)| *pid);
+    for (i, (pid, _)) in built.iter().enumerate() {
+        ensure!(*pid as usize == i, "partition {i} is missing from the staged objects (found {pid})");
+    }
+    let staged: usize = built.iter().flat_map(|(_, b)| b.ids.iter()).map(Vec::len).sum();
+    ensure!(staged == rows.len(), "the staged objects hold {staged} rows, the payloads {}", rows.len());
+    let mut seen = std::collections::HashSet::with_capacity(rows.len());
+    for r in &rows {
+        ensure!(seen.insert(r.id.as_str()), "id {} given twice", r.id);
+    }
+    for (pid, b) in &built {
+        for id in b.ids.iter().flatten() {
+            ensure!(seen.contains(id.as_str()), "partition {pid} holds id {id}, which no payload row has");
+        }
+    }
+    drop(seen);
+    let existing = store.list(&keys::chain_prefix(&nsid))?;
+    ensure!(existing.is_empty(), "namespace {ns} already has a generation; append to it instead");
+    let record = serde_json::to_vec(&crate::v2::types::ExistsRecord::new("mvs-index"))?;
+    if let Err(e) = store.put_if_absent(&keys::exists_record(&nsid), record) {
+        ensure!(e.to_string().contains("exists"), "{e:#}");
+    }
+    finish_built(store, &nsid, rows, dim, built, opts)
+}
+
+fn finish_built(
+    store: &Store,
+    nsid: &NamespaceId,
+    rows: Vec<Row>,
+    dim: usize,
+    built: Vec<(u32, crate::rangeread::build::BuiltObject)>,
+    opts: &BuildOpts,
+) -> Result<Built> {
+    let nsid = nsid.clone();
+    let frontier = Position(opts.frontier);
+    let gen = keys::gen_id(frontier, opts.writer_uid.unwrap_or_else(std::process::id));
+    let n = rows.len();
 
     let mut puts: Vec<(String, Vec<u8>)> = Vec::new();
     let mut blobs: BTreeMap<String, (u64, u64)> = BTreeMap::new();

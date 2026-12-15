@@ -19,6 +19,28 @@ $B search --uri s3://bucket/prefix --ns ns_demo --queries q.npy --pin   # AWS_EN
 `search` prints one JSON object per query: the hits, and what the query read (`waves` of concurrent requests,
 `gets`, `lists`, `bytes`).
 
+## A build in three steps
+
+`build --local` (the MVS compactor's layout) is `plan`, then `encode` per partition, then `finish`. The steps are
+commands too, so the middle one can run in other processes or on other machines:
+
+```bash
+$B plan   --vectors v.npy --out plan.json                      # which rows go to which partition
+$B encode --vectors part.npy --ids part-ids.jsonl --parts parts.json --stage ./stage
+$B finish --uri ./plane --ns ns_demo --payloads p.jsonl --stage ./stage --dim 1536 --writer-uid 7
+```
+
+`encode` takes some partitions' rows back to back (`parts.json` is `[{"pid", "start", "len"}]`) and writes each
+partition's object and a small meta file into the stage directory; `finish` checks each object against its meta,
+that every partition and every row is there, and commits. A partition's object depends only on its number, its ids
+and its vectors, so with one `--writer-uid` the result is byte for byte what `build --local --writer-uid` writes
+(`tests/split_build.rs`).
+
+Measured on 999,000 rows of 1536 dimensions, 8 cores a node (2026-12-15): one process 87 s; the encode step spread
+over two nodes 129 s, because encode is about 23 s of the build and planning, moving the rows and finishing stay on
+one machine. What does spread well is one build per namespace or shard: 8 shards of 125,000 rows took 97 s one
+after another and 49 s as tasks across two nodes, each shard's files identical either way.
+
 ## What a build writes
 
 | Object | Spec | Notes |
