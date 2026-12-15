@@ -315,7 +315,7 @@ Top-level fields (`GenerationMeta`):
 | payload_runs | array | `RunRef`, lookup order newest frontier first |
 | id_runs | array | `RunRef`, same order |
 | postings | object | payload field name to `{ "parts": { vector field: PostingsPart } }` |
-| bm25 | object | BM25 field name to `{ "files": [[tantivy name, ObjRef]], "docs": integer }` |
+| bm25 | object | BM25 field name to `{ "files": [[tantivy name, ObjRef]], "docs": integer, "analyzer": string }`. `analyzer` is optional and absent for the default analyzer, so a generation with only default fields keeps its bytes; the one known value is `"english"` (B.8). An unknown value refuses that field's BM25 reads and folds |
 | blobs | array | every blob this generation names, as `[key, size, xxh3]`, sorted by key bytes, unique |
 | counts | object | `{ "rows": integer, "per_field": { field: integer } }` live rows |
 | wal_setsum | string | A1 running setsum at `frontier`, 64 hex (section 5.2); empty only before A1 |
@@ -1022,6 +1022,9 @@ one namespace:
   decrease; each `gen_id` carries its frontier; each `meta.json` matches its
   entry by size and digest and agrees on `gen_id`, `frontier`, `prev` and
   `namespace`.
+- **BM25 analyzers.** Each `bm25[F]` record's `analyzer` is absent or a known
+  name, never `"default"` and never padded, so each state has one encoding;
+  the field's tantivy schema is the one that analyzer builds (B.8).
 - **I16.** A key under `blobs/` names one (size, xxh3) in every generation
   that lists it; each generation's `blobs` is sorted and unique; every listed
   key is under the namespace's `blobs/` or a listed ancestor's; no generation
@@ -2211,10 +2214,40 @@ Format 2.0-draft behaviour: written by `index/`; the MVS shard neither writes no
 
 A BM25 field's index is a tantivy 0.22 index stored file by file: each
 tantivy file is an immutable blob listed in `meta.json` as
-`(tantivy file name, ObjRef)`. Schema: `point_id` as `STRING | STORED`,
-`text` as `TEXT` (tantivy's `default` tokenizer); one document per live row
+`(tantivy file name, ObjRef)`. Schema: `point_id` as `STRING | STORED`, and
+`text` indexed as the field's analyzer says (below); one document per live row
 whose top-level field is a JSON string. There is no MVS envelope, magic or
 version; the bytes are tantivy's.
+
+**Analyzers.** A field's record names its analyzer (A.3.1 `bm25[F].analyzer`),
+and the index's schema names the matching tokenizer. A reader checks one
+against the other before any query is parsed and refuses a mismatch, so text
+is never queried with other terms than it was indexed with. Each name is a
+frozen definition: a changed chain takes a new name.
+
+| `analyzer` | `text` field options | tokenizer name in the schema | chain |
+|---|---|---|---|
+| absent (default) | tantivy's `TEXT` | `default` | tantivy's default: split on non-alphanumerics, drop tokens over 40 bytes, lowercase |
+| `"english"` | indexed with frequencies and positions, not stored | `mvs_english` | `SimpleTokenizer` (split on non-alphanumerics), `RemoveLongFilter(40)`, `LowerCaser`, the stopword list below removed, then tantivy's `Stemmer(English)` (Snowball English) |
+
+The `english` stopword list, 127 words, compared after lowercasing and before
+stemming:
+
+```
+i me my myself we our ours ourselves you your yours yourself yourselves he him his himself she her hers herself it
+its itself they them their theirs themselves what which who whom this that these those am is are was were be been
+being have has had having do does did doing a an the and but if or because as until while of at by for with about
+against between into through during before after above below to from up down in out on off over under again further
+then once here there when where why how all any both each few more most other some such no nor not only own same so
+than too very s t can will just don should now
+```
+
+A query is tokenized by the same chain. A query whose every term the chain
+removes (`the and of`) has no terms and is refused, as an empty query is.
+
+A build that predates the key ignores it and then refuses an `english` index
+at open, because the schema differs from the one it builds; so a rollback
+refuses BM25 on those fields and never ranks them with the wrong tokenizer.
 
 Source: `v2/segment/bm25.rs:1-55`; `server/mvs/shard-rs/Cargo.toml:45`.
 
