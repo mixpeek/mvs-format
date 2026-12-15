@@ -8,6 +8,8 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ### Added
 
+- `docs/architecture.md`: the open projects MVS is built on, the state of each use, and measured numbers with their
+  conditions.
 - Spec B.8 and A.3.1: a BM25 field's record may name its analyzer (`"analyzer": "english"`); the `english` chain
   and its stopword list are written out, and A.7 gains the rule that the record and the index's schema agree.
 - `index/`, `mvs-index`: builds, appends to and searches v2 generations on a local disk or S3 with no server; the

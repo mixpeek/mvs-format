@@ -21,6 +21,10 @@ Install the Python package from the repository until the PyPI release is out: `p
 - [Looker](https://github.com/mixpeek/mvs-format/blob/main/python/mvs/looker.py): generated LookML and a read-only Postgres-wire endpoint.
 - [Rust reader and validator](https://github.com/mixpeek/mvs-format/blob/main/reader/README.md): `mvs v2-fsck`, local, GCS and S3.
 
+## Architecture
+
+- [What MVS is built on](https://github.com/mixpeek/mvs-format/blob/main/docs/architecture.md): OpenDAL, Tokio, tonic, Tantivy, DataFusion, Arrow and Ray under MVS, each marked shipped, in rollout or measured prototype, with measured numbers and their conditions.
+
 ## Proof
 
 - [Conformance corpus](https://github.com/mixpeek/mvs-format/tree/main/conformance): namespaces the MVS shard and minipeek wrote, and broken ones every reader must refuse.
