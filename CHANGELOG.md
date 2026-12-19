@@ -12,6 +12,8 @@ Spec versions (2.0-draft) are separate from package versions.
   conditions.
 - Spec B.8 and A.3.1: a BM25 field's record may name its analyzer (`"analyzer": "english"`); the `english` chain
   and its stopword list are written out, and A.7 gains the rule that the record and the index's schema agree.
+- Spec A.3.1, A.7 and B.8: `bm25_declared` names the declared text fields a generation has no index of, and why, so a
+  search over every text field knows its indexes are incomplete.
 - `index/`, `mvs-index`: builds, appends to and searches v2 generations on a local disk or S3 with no server; the
   MVS shard's index code now lives here.
 - `mvs-index plan`, `encode` and `finish`: a build in three steps, so the encode step can run in other processes or

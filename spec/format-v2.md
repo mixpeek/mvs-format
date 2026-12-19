@@ -316,6 +316,7 @@ Top-level fields (`GenerationMeta`):
 | id_runs | array | `RunRef`, same order |
 | postings | object | payload field name to `{ "parts": { vector field: PostingsPart } }` |
 | bm25 | object | BM25 field name to `{ "files": [[tantivy name, ObjRef]], "docs": integer, "analyzer": string }`. `analyzer` is optional and absent for the default analyzer, so a generation with only default fields keeps its bytes; the one known value is `"english"` (B.8). An unknown value refuses that field's BM25 reads and folds |
+| bm25_declared | object | the text fields declared for this generation, each mapped to `null` when `bm25` has its index, or to the reason it has none (`"deferred"`, `"failed"`, `"stopped_watermark"`, `"stopped_rebuild"`, `"stopped_disk"`, `"stopped_time"`; a reader treats any other string the same way). Present only when at least one has none, so a generation with every declared field indexed keeps its bytes |
 | blobs | array | every blob this generation names, as `[key, size, xxh3]`, sorted by key bytes, unique |
 | counts | object | `{ "rows": integer, "per_field": { field: integer } }` live rows |
 | wal_setsum | string | A1 running setsum at `frontier`, 64 hex (section 5.2); empty only before A1 |
@@ -1025,6 +1026,9 @@ one namespace:
 - **BM25 analyzers.** Each `bm25[F]` record's `analyzer` is absent or a known
   name, never `"default"` and never padded, so each state has one encoding;
   the field's tantivy schema is the one that analyzer builds (B.8).
+- **Declared text fields.** When `bm25_declared` is present, at least one value
+  is a reason, a field mapped to `null` is in `bm25`, and a field mapped to a
+  reason is not.
 - **I16.** A key under `blobs/` names one (size, xxh3) in every generation
   that lists it; each generation's `blobs` is sorted and unique; every listed
   key is under the namespace's `blobs/` or a listed ancestor's; no generation
@@ -2248,6 +2252,12 @@ removes (`the and of`) has no terms and is refused, as an empty query is.
 A build that predates the key ignores it and then refuses an `english` index
 at open, because the schema differs from the one it builds; so a rollback
 refuses BM25 on those fields and never ranks them with the wrong tokenizer.
+
+**Declared fields with no index.** `bm25_declared` (A.3.1) lists a field whose
+text is stored and not yet indexed. A search that names no field MUST NOT answer
+from `bm25` alone while one is listed with a reason: it reads that field's text
+from the payload rows, or it refuses. A build that predates the key ignores it
+and answers from the indexed fields.
 
 Source: `v2/segment/bm25.rs:1-55`; `server/mvs/shard-rs/Cargo.toml:45`.
 

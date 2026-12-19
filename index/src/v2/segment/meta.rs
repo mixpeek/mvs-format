@@ -322,6 +322,14 @@ pub struct GenerationMeta {
     pub id_runs: Vec<RunRef>,
     pub postings: BTreeMap<String, PostingsRef>,
     pub bm25: BTreeMap<String, Bm25Ref>,
+    /// The full-text fields declared for this generation, each with
+    /// why it has no index here (`None` when it has one). Empty, and absent
+    /// from the JSON, when every declared field is indexed, so such a
+    /// generation is byte for byte what earlier builds write. A build from
+    /// before the record ignores it: its search naming no field then answers
+    /// from the indexed fields alone.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bm25_declared: BTreeMap<String, Option<String>>,
     /// Multi-vector fields, by name. Non-empty exactly when `format` is
     /// [`META_FORMAT_MULTI`] or [`META_FORMAT_MULTI_BRANCH`]; absent from the
     /// JSON otherwise, so a generation without one is byte for byte what

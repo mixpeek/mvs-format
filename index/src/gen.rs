@@ -773,6 +773,7 @@ fn finish_built(
         id_runs,
         postings: posted,
         bm25: BTreeMap::new(),
+        bm25_declared: BTreeMap::new(),
         multi: BTreeMap::new(),
         blobs: blobs.iter().map(|(k, &(s, d))| (k.clone(), s, d)).collect(),
         counts: Counts { rows: n as u64, per_field },
