@@ -2503,9 +2503,76 @@ Source: `v2/read/search/multi.rs:1-60,64-150`; `index/multivec.rs:744-787`; `ind
 range-read multi-vector layout (`MVS_MVH1` heads), an approximate candidate generator for fields too large to scan.
 No v2 generation names that layout (B.11). Of `candidates`, `plaid` is built: its head writer tags `plaid` and its
 reader reads only `plaid`. `muvera` is a registered value with no encoder anywhere in the shard, and the head reader
-refuses a head tagged `muvera` by name, so no reader serves it today.
+refuses a head tagged `muvera` by name, so no reader serves it today. MUVERA as a candidate stage over an
+`MVS_MVF1` field is specified in B.10.7, recorded in the field's `MultiRef` rather than in a tag.
 
 Source: `rangeread/tags.rs:37-58`; `rangeread/mv.rs:44,212-222,923`.
+
+#### B.10.7 MUVERA candidates
+
+MUVERA (Dhulipala et al., "MUVERA: Multi-Vector Retrieval via Fixed Dimensional Encodings", 2024) turns a
+multi-vector into one dense vector, its fixed dimensional encoding (FDE), whose inner product with a query's FDE
+approximates their MaxSim. A dense index over the FDEs finds candidates, and MaxSim (B.10.5) ranks them, so a field
+too large to scan exhaustively still answers with exact MaxSim scores on the rows it ranks.
+
+Status: specified here, with two implementations that agree bit for bit (`python/mvs_format/muvera.py`,
+`index/src/muvera.rs`, pinned by `conformance/muvera/vectors.json`). No generation writer emits it yet. The shard
+plans a MUVERA stage that produces FDEs equal to these, checked against the same vectors.
+
+**The record.** A field with a MUVERA stage carries, in its `MultiRef`:
+
+```
+"candidates": { "technique": "muvera", "version": 1, "field": string,
+                "dim": u32, "k_sim": u32, "d_proj": u32, "reps": u32,
+                "seed": u64, "fill_empty": bool }
+```
+
+`field` names an ordinary dense field of the same generation (in `fields`, written as B.2 to B.6 describe, metric
+inner product) that holds each row's document FDE under the row's id. A reader that does not know `candidates`, or a
+`technique` or `version` it does not know, ignores the record and scores exhaustively; the answer is then exact, and
+a MUVERA answer differs from it only by the candidate stage's recall.
+
+**The encoding.** `dim` is the token dimension, `2^k_sim` the clusters a repetition splits tokens into (`k_sim` at
+most 8), `d_proj` the coordinates a token is projected to (0 keeps all `dim`; write `B` for `d_proj`, or `dim` when
+it is 0), `reps` the repetitions. The FDE has `reps * 2^k_sim * B` f32 values: block `(r, c)` holds coordinates
+`(r * 2^k_sim + c) * B` up to the next block.
+
+Every random choice is one bit:
+
+```
+sign(tag, r, a, b) = +1 if xxh3_64(tag u8 | r u32 | a u32 | b u32, seed) & 1 == 0, else -1
+```
+
+over the 13 bytes `tag`, then `r`, `a` and `b` little-endian, with xxh3-64's seeded variant. Tag 1 is SimHash (`a`
+the bit `j` in `[0, k_sim)`, `b` the coordinate `i` in `[0, dim)`), tag 2 the projection (`a` the output coordinate
+`p` in `[0, d_proj)`, `b` the coordinate `i`).
+
+For each repetition `r` and each token `x` (f32):
+
+1. `h_j = sum over i of sign(1, r, j, i) * x_i`, accumulated in f64 left to right over `i`. The token's cluster is
+   `c = sum over j of (h_j > 0) << j`.
+2. Its projection: `y_p = f32(sum over i of sign(2, r, p, i) * x_i)`, the sum in f64 left to right, rounded to f32
+   once. With `d_proj = 0`, `y = x`.
+3. A **query** block `(r, c)` is the sum of its cluster's `y`, added in f32 in token order. A cluster with no tokens
+   is zeros.
+4. A **document** block `(r, c)` is that sum divided by the cluster's token count (f32). A cluster with no tokens is,
+   with `fill_empty`, the `y` of the token whose cluster is nearest to `c` in Hamming distance (ties to the earliest
+   token), and zeros otherwise.
+
+Every sum has a fixed order, so implementations agree to the bit.
+
+**The read.** Encode the query, probe `candidates.field` for the rows whose FDE has the largest inner product with
+it, and rank those rows by MaxSim (B.10.5). A reader MUST score exhaustively instead when
+`fields[candidates.field].rows` differs from `multi[F].docs`: the FDEs then do not cover the field, for example after
+a fold by a writer that does not maintain them. A reader MUST score the log's rows above the generation exactly, since
+they have no FDEs.
+
+Recall at a candidate count is the writer's tuning; the paper reports `k_sim` 4 to 6, `d_proj` 8 to 16 and `reps` 10
+to 20 at ColBERT's dimension 128. `python/tests/test_muvera.py` checks that on 150 random documents MUVERA with 20
+candidates returns the exact MaxSim top hit.
+
+Source: this repository, not the shard: `python/mvs_format/muvera.py`, `index/src/muvera.rs`,
+`index/tests/muvera_vectors.rs`.
 
 ### B.11 Objects that v2 generations do not list
 
@@ -2616,10 +2683,11 @@ Things a second implementer would have to guess from this commit:
     layout (`MVS_MVH1`, `candidates=plaid`) is the planned path for large
     fields; no generation names it, and its bytes are not yet in this
     document.
-25. **MUVERA.** `candidates=muvera` is registered with no encoder. Its fixed
-    dimensional encoding (seeds, partitions, projection) would have to be
-    written into the files (evolution rule 4) before a second implementation
-    could match it.
+25. **MUVERA.** Settled by B.10.7: the encoding's seed and parameters are in
+    the field's record, every random choice is a seeded xxh3 bit, and
+    `conformance/muvera/vectors.json` pins two implementations to each other.
+    Open: whether the range-read layout's `candidates=muvera` tag (B.2.2)
+    should name the same encoding.
 
 ## Part C. Evolution rules (normative from 2.0)
 

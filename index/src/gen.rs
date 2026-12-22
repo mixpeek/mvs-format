@@ -57,6 +57,9 @@ pub struct BuildOpts {
     /// `None` takes this process's id. A build split across processes ([`plan`], [`encode_partition`],
     /// [`finish`]) names one, and so does a build whose bytes must be reproducible.
     pub writer_uid: Option<u32>,
+    /// Multi-vector fields (spec B.10): field name to each row's tokens, by id. Each field is written as one
+    /// `MVS_MVF1` object, which makes `meta.json` format 3. An id here must be a row's id.
+    pub multi: BTreeMap<String, BTreeMap<String, Vec<Vec<f32>>>>,
 }
 
 impl Default for BuildOpts {
@@ -74,6 +77,7 @@ impl Default for BuildOpts {
             iters: 20,
             copy_share: 0.125,
             writer_uid: None,
+            multi: BTreeMap::new(),
         }
     }
 }
@@ -761,9 +765,31 @@ fn finish_built(
     );
     let mut per_field = BTreeMap::new();
     per_field.insert(opts.field.clone(), n as u64);
+    let mut multi = BTreeMap::new();
+    if !opts.multi.is_empty() {
+        let ids: std::collections::HashSet<&str> = rows.iter().map(|r| r.id.as_str()).collect();
+        for (name, docs) in &opts.multi {
+            ensure!(!fields.contains_key(name), "{name} is both a dense and a multi-vector field");
+            let enc = docs
+                .iter()
+                .map(|(id, t)| {
+                    ensure!(ids.contains(id.as_str()), "multi-vector field {name}: {id} is not a row");
+                    crate::v2::segment::multi::DocRows::encode(id, t)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if enc.is_empty() {
+                continue;
+            }
+            let (bytes, sections) = crate::v2::segment::multi::encode(&enc)?;
+            let o = obj(keys::multi_key(&nsid, name, &gen), &bytes);
+            blobs.insert(o.key.clone(), (o.size, o.xxh3));
+            multi.insert(name.clone(), crate::v2::segment::MultiRef::new(o.clone(), &sections));
+            puts.push((o.key, bytes));
+        }
+    }
     let wal = WalSum::default();
     let meta = GenerationMeta {
-        format: GenerationMeta::format_for(&[]),
+        format: GenerationMeta::format_with(&[], &multi),
         namespace: nsid.clone(),
         gen_id: gen.clone(),
         frontier,
@@ -774,7 +800,7 @@ fn finish_built(
         postings: posted,
         bm25: BTreeMap::new(),
         bm25_declared: BTreeMap::new(),
-        multi: BTreeMap::new(),
+        multi,
         blobs: blobs.iter().map(|(k, &(s, d))| (k.clone(), s, d)).collect(),
         counts: Counts { rows: n as u64, per_field },
         wal_setsum: wal.hex(),

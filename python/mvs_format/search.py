@@ -61,11 +61,14 @@ def search(root, vector_name: str, query, k: int = 10, namespace: str | None = N
 
 
 def search_multi(root, field: str, query, k: int = 10, namespace: str | None = None,
-                 where: Callable[[dict], bool] | None = None, at: int | None = None) -> list[tuple[str, float, dict]]:
-    """Late-interaction (MaxSim) search over multi-vector field `field`, exhaustive, with the shard's scores: a row
-    whose tokens are still the generation's scores its tok8 rows (multivec.maxsim_rows8), a row the log gave tokens
-    scores its exact floats (multivec.maxsim). `query` is n_tokens x dim. Returns [(document_id, score, payload)],
-    best first, ties by id."""
+                 where: Callable[[dict], bool] | None = None, at: int | None = None, candidate_ids=None,
+                 muvera=None, candidates: int = 100) -> list[tuple[str, float, dict]]:
+    """Late-interaction (MaxSim) search over multi-vector field `field` (ColBERT, ColPali, ColQwen, ...), with the
+    shard's scores: a row whose tokens are still the generation's scores its tok8 rows (multivec.maxsim_rows8), a row
+    the log gave tokens scores its exact floats (multivec.maxsim). `query` is n_tokens x dim. `candidate_ids` limits
+    the scored rows to those ids. `muvera=mvs_format.muvera.Params(...)` first keeps the `candidates` rows whose
+    MUVERA encodings score best against the query's (spec B.10.7), then ranks those by MaxSim. Returns
+    [(document_id, score, payload)], best first, ties by id."""
     from . import multivec
     from .generation import current
     from .namespace import apply, matches
@@ -87,13 +90,25 @@ def search_multi(root, field: str, query, k: int = 10, namespace: str | None = N
             elif op[0] == "delete_namespace":
                 from_gen.clear()
             apply(points, op)
-    hits, pays = [], {}
+    keep = None if candidate_ids is None else set(candidate_ids)
+    rows = []
     for pid, p in points.items():
         v = p["vectors"].get(field)
         if v is None or np.asarray(v).ndim != 2:
             continue
+        if keep is not None and pid not in keep:
+            continue
         if where is not None and not where(p["payload"]):
             continue
+        rows.append((pid, p, v))
+    if muvera is not None and len(rows) > candidates:
+        from . import muvera as mv
+
+        qf = mv.fde(query, muvera, query=True)
+        fs = np.array([float(mv.fde(v, muvera, query=False) @ qf) for _, _, v in rows])
+        rows = [rows[i] for i in np.argsort(-fs, kind="stable")[:candidates]]
+    hits, pays = [], {}
+    for pid, p, v in rows:
         if pid in from_gen:
             s = multivec.maxsim_rows8(query, gf.rows8(pid), gf.get(pid)["dim"])
         else:

@@ -13,6 +13,7 @@ Install the Python package from the repository until the PyPI release is out: `p
 ## Use it
 
 - [Python package](https://github.com/mixpeek/mvs-format/blob/main/python/README.md): reader, writer, exact vector search, and every connector with examples.
+- Multi-vector search (ColBERT, ColPali, ColQwen): `mvs_format.search_multi(root, "colbert", query_tokens, k=10)` scores MaxSim over the log and the generation's `MVS_MVF1` objects with the shard's scores; `muvera=mvs_format.muvera.Params(...)` adds a MUVERA candidate stage (spec B.10.7).
 - [Query MVS with SQL](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/README.md): which engine reads a namespace in place and how, with vector search in SQL and the per-engine check results.
 - [PostgreSQL](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/postgres.md): the `mvs-postgres` image (PL/Python + pgvector, one view per collection, no copy), your own Postgres, and managed Postgres (RDS, Cloud SQL, Supabase, Neon) through `postgres_fdw`.
 - [Trino](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/trino.md), [ClickHouse](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/clickhouse.md), [MariaDB](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/mariadb.md), [Spark](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/spark.md), [DuckDB](https://github.com/mixpeek/mvs-format/blob/main/docs/sql/duckdb.md): each through its PostgreSQL, ODBC or JDBC path, or DuckDB in process. Databricks, BigQuery, Redshift and Snowflake paths are listed in the SQL page.

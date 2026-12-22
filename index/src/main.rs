@@ -56,6 +56,10 @@ enum Cmd {
         /// The writer id in the generation id; this process's id when absent.
         #[arg(long)]
         writer_uid: Option<u32>,
+        /// A multi-vector field, `name=tokens.jsonl` (spec B.10): each line `{"id", "tokens": [[f32, ...], ...]}`.
+        /// Repeat for more fields.
+        #[arg(long)]
+        multi: Vec<String>,
     },
     /// Step 1 of a build split across processes (the compactor's layout): which rows go to which partition.
     /// Writes JSON `{"dim", "rows", "partitions": [[row index, ...], ...]}`.
@@ -206,6 +210,31 @@ fn read_payload_rows(payloads: &str) -> Result<Vec<gen::Row>> {
     Ok(rows)
 }
 
+/// `--multi name=tokens.jsonl`, each line `{"id": ..., "tokens": [[f32; dim]; n]}`: field to id to tokens.
+fn read_multi(args: &[String]) -> Result<std::collections::BTreeMap<String, std::collections::BTreeMap<String, Vec<Vec<f32>>>>> {
+    let mut out = std::collections::BTreeMap::new();
+    for a in args {
+        let (name, path) = a.split_once('=').with_context(|| format!("--multi {a}: expected name=tokens.jsonl"))?;
+        let f = std::io::BufReader::new(std::fs::File::open(path).with_context(|| format!("reading {path}"))?);
+        let mut docs = std::collections::BTreeMap::new();
+        for (i, line) in f.lines().enumerate() {
+            #[derive(serde::Deserialize)]
+            struct L {
+                id: serde_json::Value,
+                tokens: Vec<Vec<f32>>,
+            }
+            let l: L = serde_json::from_str(&line?).with_context(|| format!("{path} line {}", i + 1))?;
+            let id = match l.id {
+                serde_json::Value::String(s) => s,
+                other => other.to_string(),
+            };
+            ensure!(docs.insert(id.clone(), l.tokens).is_none(), "{path}: {id} twice");
+        }
+        ensure!(out.insert(name.to_string(), docs).is_none(), "--multi {name} twice");
+    }
+    Ok(out)
+}
+
 #[derive(serde::Deserialize)]
 struct Part {
     pid: u32,
@@ -317,12 +346,13 @@ fn main() -> Result<()> {
             out["writes"] = serde_json::to_value(store.writes())?;
             println!("{out}");
         }
-        Cmd::Build { uri, ns, vectors, payloads, field, metric: m, keyword, numeric, partition_rows, codes, local, iters, writer_uid } => {
+        Cmd::Build { uri, ns, vectors, payloads, field, metric: m, keyword, numeric, partition_rows, codes, local, iters, writer_uid, multi } => {
             let rows = read_rows(&vectors, &payloads)?;
             let store = Store::open(&uri)?;
             let t = std::time::Instant::now();
             let codes = mvs_index::rangeread::build::Codes::from_tag(Some(&codes))?;
-            let opts = gen::BuildOpts { field, metric: metric(&m)?, partition_rows, keyword, numeric, codes, global: !local, iters, writer_uid, ..Default::default() };
+            let multi = read_multi(&multi)?;
+            let opts = gen::BuildOpts { field, metric: metric(&m)?, partition_rows, keyword, numeric, codes, global: !local, iters, writer_uid, multi, ..Default::default() };
             let built = gen::build(&store, &ns, rows, &opts)?;
             let mut out = serde_json::to_value(&built)?;
             out["seconds"] = serde_json::json!(t.elapsed().as_secs_f64());

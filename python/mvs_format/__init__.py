@@ -16,7 +16,7 @@ import sys as _sys
 import types as _types
 
 from .namespace import Namespace, Plane, Writer, open
-from . import multivec
+from . import multivec, muvera
 from .search import search, search_multi, search_sparse
 from .structures import STRUCTURES, TECHNIQUE_TAGS
 from .wal import MvsError, decode_commit, encode_commit
@@ -56,5 +56,5 @@ class _Package(_types.ModuleType):
 _sys.modules[__name__].__class__ = _Package
 
 __version__ = "0.2.1"
-__all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "search_multi", "search_sparse", "STRUCTURES", "TECHNIQUE_TAGS", "multivec", "duckdb", "polars", "pandas",
+__all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "search_multi", "search_sparse", "STRUCTURES", "TECHNIQUE_TAGS", "multivec", "muvera", "duckdb", "polars", "pandas",
            "datafusion", "ray", "dataset", "daft", "hf", "spark", "torch", "lookml", "serve", "MvsError", "decode_commit", "encode_commit"]

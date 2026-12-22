@@ -5,6 +5,7 @@
 //! storage by ranged reads, as spec B.9 describes.
 
 pub mod index;
+pub mod muvera;
 pub mod rangeread;
 pub mod v2;
 pub mod gen;

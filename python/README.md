@@ -139,6 +139,20 @@ multivec.maxsim(query_tokens, doc_tokens)
 Scores are the shard's: a row still in the log scores its exact floats, a row in a generation scores its int8
 rows, and both use the shard's float32 arithmetic in the shard's order, so they agree bit for bit.
 
+ColPali and ColQwen page patches are stored and scored the same way as ColBERT tokens. For a field too large to scan,
+MUVERA (spec B.10.7) gives each row one dense encoding that finds candidates, and MaxSim ranks them:
+
+```python
+from mvs_format import muvera
+
+p = muvera.Params(dim=128, k_sim=4, d_proj=16, reps=20, seed=1)
+mvs.search_multi("./plane", "colpali", query_tokens, k=10, muvera=p, candidates=100)
+mvs.search_multi("./plane", "colpali", query_tokens, k=10, candidate_ids=["page-1", "page-7"])
+muvera.fde(page_patches, p, query=False)   # the dense vector, for any dense index (pgvector, DuckDB VSS)
+```
+
+The encodings are bit for bit those of `mvs-index`'s Rust `muvera` module (`conformance/muvera/vectors.json`).
+
 ## Checked against
 
 - **The MVS shard's own encoder.** The shard wrote the commit objects in

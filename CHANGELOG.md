@@ -6,6 +6,18 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+### Added
+
+- Spec B.10.7: MUVERA candidates over a multi-vector field. The encoding's seed and parameters live in the field's
+  `MultiRef`, and every random choice is a bit of seeded xxh3, so implementations agree bit for bit. Settles open
+  question 25.
+- `mvs_format.muvera` (fixed dimensional encodings) and `search_multi(..., muvera=, candidates=, candidate_ids=)`.
+- `mvs-index`: the `MVS_MVF1` codec and MaxSim kernels (`v2::segment::multi`), checked byte for byte and score for
+  score against `conformance/mvf1`; `muvera`, checked bit for bit against `conformance/muvera/vectors.json`; and
+  `build --multi name=tokens.jsonl`, which writes a format-3 generation.
+- `conformance/index/multi-ns_mvconf`: a format-3 generation `mvs-index` wrote, read by the Python reader, whose tok8
+  rows equal the Python quantizer's byte for byte.
+
 ## 0.2.1
 
 ### Added

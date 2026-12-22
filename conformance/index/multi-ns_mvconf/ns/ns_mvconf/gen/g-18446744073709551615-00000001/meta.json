@@ -1,0 +1,167 @@
+{
+  "format": 3,
+  "namespace": "ns_mvconf",
+  "gen_id": "g-18446744073709551615-00000001",
+  "frontier": 0,
+  "prev": null,
+  "fields": {
+    "e": {
+      "ordinal": 0,
+      "dim": 16,
+      "metric": 0,
+      "tags": {
+        "attr": "sq4",
+        "centroids": "i8",
+        "cluster_size": "400",
+        "codes": "rabitq1",
+        "layout": "range_read",
+        "layout_version": "1",
+        "rerank": "f16"
+      },
+      "head": {
+        "key": "ns/ns_mvconf/gen/g-18446744073709551615-00000001/rr/e/head.bin",
+        "size": 342,
+        "xxh3": 1678897651270896612
+      },
+      "objects": 1,
+      "clusters": 1,
+      "rows": 40
+    }
+  },
+  "payload_runs": [
+    {
+      "kind": "payload",
+      "level": 0,
+      "frontier": 0,
+      "obj": {
+        "key": "ns/ns_mvconf/blobs/pay/0-g-18446744073709551615-00000001.pst",
+        "size": 2536,
+        "xxh3": 2116597245914601778
+      },
+      "footer": {
+        "key": "ns/ns_mvconf/blobs/pay/0-g-18446744073709551615-00000001.pst",
+        "off": 2460,
+        "len": 56,
+        "xxh3": 795949009801505764
+      },
+      "pages": 1,
+      "rows": 40,
+      "first_id": "d000",
+      "last_id": "d039"
+    }
+  ],
+  "id_runs": [
+    {
+      "kind": "ids",
+      "level": 0,
+      "frontier": 0,
+      "obj": {
+        "key": "ns/ns_mvconf/blobs/ids/0-g-18446744073709551615-00000001.idx",
+        "size": 1256,
+        "xxh3": 15215935655272848330
+      },
+      "footer": {
+        "key": "ns/ns_mvconf/blobs/ids/0-g-18446744073709551615-00000001.idx",
+        "off": 1180,
+        "len": 56,
+        "xxh3": 11207997735981881361
+      },
+      "pages": 1,
+      "rows": 40,
+      "first_id": "d000",
+      "last_id": "d039"
+    }
+  ],
+  "postings": {
+    "label": {
+      "parts": {
+        "e": {
+          "kind": "keyword",
+          "dir": {
+            "key": "ns/ns_mvconf/gen/g-18446744073709551615-00000001/rr/e/attr/label.dir",
+            "size": 90,
+            "xxh3": 4569032183904446154
+          },
+          "body": {
+            "key": "ns/ns_mvconf/blobs/rr/e/attr/label-g-18446744073709551615-00000001.bin",
+            "size": 424,
+            "xxh3": 10419155127566775550
+          },
+          "footer": {
+            "key": "ns/ns_mvconf/blobs/rr/e/attr/label-g-18446744073709551615-00000001.bin",
+            "off": 352,
+            "len": 52,
+            "xxh3": 15176797702256904893
+          },
+          "values": 2
+        }
+      }
+    }
+  },
+  "bm25": {},
+  "multi": {
+    "colbert": {
+      "obj": {
+        "key": "ns/ns_mvconf/blobs/mv/colbert/g-18446744073709551615-00000001.mvf",
+        "size": 17184,
+        "xxh3": 156255028409856873
+      },
+      "docs": 20,
+      "tokens": 100,
+      "floats": 3200,
+      "dir": {
+        "key": "ns/ns_mvconf/blobs/mv/colbert/g-18446744073709551615-00000001.mvf",
+        "off": 24,
+        "len": 760,
+        "xxh3": 10532397031487984702
+      },
+      "tok8": {
+        "key": "ns/ns_mvconf/blobs/mv/colbert/g-18446744073709551615-00000001.mvf",
+        "off": 784,
+        "len": 3600,
+        "xxh3": 13722092422074205917
+      },
+      "tok32": {
+        "key": "ns/ns_mvconf/blobs/mv/colbert/g-18446744073709551615-00000001.mvf",
+        "off": 4384,
+        "len": 12800,
+        "xxh3": 460550328519785002
+      }
+    }
+  },
+  "blobs": [
+    [
+      "ns/ns_mvconf/blobs/ids/0-g-18446744073709551615-00000001.idx",
+      1256,
+      15215935655272848330
+    ],
+    [
+      "ns/ns_mvconf/blobs/mv/colbert/g-18446744073709551615-00000001.mvf",
+      17184,
+      156255028409856873
+    ],
+    [
+      "ns/ns_mvconf/blobs/pay/0-g-18446744073709551615-00000001.pst",
+      2536,
+      2116597245914601778
+    ],
+    [
+      "ns/ns_mvconf/blobs/rr/e/000000-g-18446744073709551615-00000001.blk",
+      2840,
+      10303477202931898918
+    ],
+    [
+      "ns/ns_mvconf/blobs/rr/e/attr/label-g-18446744073709551615-00000001.bin",
+      424,
+      10419155127566775550
+    ]
+  ],
+  "counts": {
+    "rows": 40,
+    "per_field": {
+      "e": 40
+    }
+  },
+  "wal_setsum": "0000000000000000000000000000000000000000000000000000000000000000",
+  "wal_ops": 0
+}
