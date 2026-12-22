@@ -282,4 +282,27 @@ def verify(ns) -> list[str]:
                     want = [row_codes[o >> 32][o & 0xFFFFFFFF] for o in ords]
                     if got != want:
                         problems.append(f"{attr}={value}: copied codes differ from the code sections")
+    for fname, ref in (meta.get("multi") or {}).items():
+        problems += _verify_multi(store, fname, ref)
+    return problems
+
+
+def _verify_multi(store, fname: str, ref: dict) -> list[str]:
+    """A multi-vector field (B.10): the object decodes with every digest, its counts are the record's, and each
+    document's tok8 rows are what its exact tokens encode to."""
+    from .multivec import MultiField, encode_rows
+
+    try:
+        f = MultiField(fetch_obj(store, ref["obj"]), ref)
+    except MvsError as e:
+        return [f"{fname}: {e}"]
+    problems = []
+    tokens = sum(d["n_tokens"] for d in f.docs)
+    floats = sum(d["n_tokens"] * d["dim"] for d in f.docs)
+    if (int(ref["tokens"]), int(ref["floats"])) != (tokens, floats):
+        problems.append(f"{fname}: the record says {ref['tokens']} tokens and {ref['floats']} floats, the object "
+                        f"holds {tokens} and {floats}")
+    for i in f.ids():
+        if encode_rows(f.tokens(i))[0] != f.rows8(i):
+            problems.append(f"{fname}: {i}: tok8 rows are not what its tok32 rows encode to")
     return problems

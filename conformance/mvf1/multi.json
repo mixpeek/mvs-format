@@ -1,0 +1,28 @@
+{
+  "dir": {
+    "key": "ns/ns_mvf1conf/blobs/mv/colbert/g-18446744073709551612-6d766631.mvf",
+    "len": 254,
+    "off": 24,
+    "xxh3": 8750121212646411578
+  },
+  "docs": 7,
+  "floats": 172,
+  "obj": {
+    "key": "ns/ns_mvf1conf/blobs/mv/colbert/g-18446744073709551612-6d766631.mvf",
+    "size": 1222,
+    "xxh3": 9711410023922045485
+  },
+  "tok32": {
+    "key": "ns/ns_mvf1conf/blobs/mv/colbert/g-18446744073709551612-6d766631.mvf",
+    "len": 688,
+    "off": 534,
+    "xxh3": 13223736147903185447
+  },
+  "tok8": {
+    "key": "ns/ns_mvf1conf/blobs/mv/colbert/g-18446744073709551612-6d766631.mvf",
+    "len": 256,
+    "off": 278,
+    "xxh3": 1846829231109138217
+  },
+  "tokens": 21
+}

@@ -98,6 +98,8 @@ generation plus the write-ahead log past the generation's frontier.
   - Payloads come from the payload runs (`MVS_PST2`).
   - Vectors come from the id runs (`MVS_IDX1`) and the cluster objects' rerank rows. Each row must carry the id
     asked for, and its vector comes back as float32 at f16 precision, which is how the generation stores it.
+  - Multi-vector fields come from their `MVS_MVF1` objects (`mvs_format/multivec.py`, spec B.10) as float32
+    `n_tokens x dim` arrays, the exact floats the object stores.
   - Every object and every page is checked against the digest that names it before it is decoded.
 
 This reader shares no code with the Rust library, so it is a second, independent reader for conformance. Reading a
@@ -109,14 +111,42 @@ Collections become Arrow tables as [`spec/sql-tables.md`](https://github.com/mix
 - **Columns:** `document_id`, `collection_id`, your fields at their own paths, then `metadata`, `_internal`,
   `_vectors` (when asked for) and `_extra`.
 - **Vectors:** dense vectors are `fixed_size_list<float32>[dim]`, so DuckDB reads them as `FLOAT[dim]`.
+  Multi-vector values are `list<fixed_size_list<float32>[dim]>`.
 - **Values that don't fit:** a value its column can't hold goes to `_extra` under its JSON pointer instead of
   being dropped.
+
+## Multi-vector fields
+
+A multi-vector (late interaction) value is one vector per token or image patch, as ColBERT and ColPali make. Write
+it as a 2-D array; it is stored in the log as `Multi` and, once compacted, in the field's `MVS_MVF1` object.
+
+```python
+import numpy as np
+import mvs_format as mvs
+from mvs_format import multivec
+
+w = mvs.open("./plane").writer("ns_demo")
+w.upsert("page-1", {"title": "invoice"}, {"colbert": np.random.rand(40, 128).astype("float32")})
+w.commit()
+mvs.search_multi("./plane", "colbert", query_tokens, k=10)   # exhaustive MaxSim, [(id, score, payload)]
+
+obj, sections = multivec.encode([("page-1", tokens)])        # an MVS_MVF1 object, ids sorted
+field = multivec.MultiField(obj, multivec.multi_ref(key, obj, sections))
+field.tokens("page-1"); field.search(query_tokens, k=10)
+multivec.maxsim(query_tokens, doc_tokens)
+```
+
+Scores are the shard's: a row still in the log scores its exact floats, a row in a generation scores its int8
+rows, and both use the shard's float32 arithmetic in the shard's order, so they agree bit for bit.
 
 ## Checked against
 
 - **The MVS shard's own encoder.** The shard wrote the commit objects in
   [`../conformance/shard`](https://github.com/mixpeek/mvs-format/tree/main/conformance/shard). This package decodes every one to the same ops, and
-  re-encodes each uncompressed one to identical bytes.
+  re-encodes each uncompressed one to identical bytes. The shard's multi-vector encoder and scorer wrote
+  [`../conformance/mvf1`](https://github.com/mixpeek/mvs-format/tree/main/conformance/mvf1): this package writes
+  the same object byte for byte from the same tokens, reads it back exactly, and gives the same MaxSim scores bit for
+  bit.
 - **The conformance corpus.** [`../conformance`](https://github.com/mixpeek/mvs-format/tree/main/conformance) holds namespaces from the shard and from
   minipeek, including two the shard compacted, which must read as their `expected.json` says. It also holds eight broken namespaces, each refused
   with the error code `cases.json` names. `reader/`, Mixpeek's Rust validator, runs on the same corpus.

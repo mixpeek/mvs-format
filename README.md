@@ -38,6 +38,7 @@ pass the conformance corpus.
 | LangChain (`python/mvs_format/langchain.py`): a VectorStore and retriever over a namespace | here: passes LangChain's own conformance suite (`langchain-tests`) |
 | Looker (`python/mvs_format/looker.py`): LookML generated per collection, and a read-only Postgres-wire endpoint Looker's PostgreSQL 9.5+ dialect connects to | here: every field of 7 production Mixpeek namespaces and minipeek's answers through psycopg and pgjdbc as Python computes it; runs in CI |
 | Independent generation reader in pure Python (`python/mvs_format/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
+| Multi-vector fields (`python/mvs_format/multivec.py`): the `MVS_MVF1` object written and read, and MaxSim with the shard's scores bit for bit | here: checked against an object and scores the shard's own code wrote (`conformance/mvf1/`) |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
 | End-to-end check (`lifecycle/`): Mixpeek and minipeek namespaces read live through DuckDB, Polars and pandas and exported to Parquet, equal to the API value by value | here: 7 production Mixpeek namespaces and minipeek's example, every stored value and vector equal; minipeek's leg runs in CI |
 | v2 generations to Arrow in the Rust library, with search over the index (RaBitQ codes, postings) | in progress |

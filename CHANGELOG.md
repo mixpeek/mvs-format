@@ -16,6 +16,14 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ### Added
 
+- Spec B.10 (new) and A.3.1: multi-vector fields in v2 generations. The `MVS_MVF1` object byte for byte, the
+  `multi` record in `meta.json`, meta formats 3 and 4, the key under `blobs/mv/`, and how a search scores it. The
+  old B.10 said a v2 generation holds dense fields only, which has not been true since the shard started writing
+  `MVS_MVF1` (2026-11-23).
+- `mvs_format.multivec`: writes and reads `MVS_MVF1` objects and scores MaxSim with the shard's float32 arithmetic;
+  `mvs_format.search_multi` searches a multi-vector field over a generation and its log. The generation reader takes
+  meta formats 3 and 4 and returns multi-vector values, and `python -m mvs_format check` verifies each field's object.
+- `conformance/mvf1/`: an `MVS_MVF1` object and MaxSim scores written by the shard's own code (`gen.sh` rebuilds them).
 - `docs/architecture.md`: the open projects MVS is built on, the state of each use, and measured numbers with their
   conditions.
 - Spec B.8 and A.3.1: a BM25 field's record may name its analyzer (`"analyzer": "english"`); the `english` chain

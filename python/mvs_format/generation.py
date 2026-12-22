@@ -5,6 +5,8 @@ Rust library: this module shares no code with it, which is what makes it a secon
     gen.frontier                   # the highest commit folded in; the log above it is the tail
     gen.payloads()                 # {id: payload} of every live row, from the payload runs
     gen.vectors()                  # {id: {field: float32 vector}} from the id runs and the cluster objects' rerank rows
+    gen.multi_field("colbert")     # a multi-vector field's MVS_MVF1 object, decoded (multivec.MultiField)
+    gen.multi_vectors()            # {id: {field: float32 n_tokens x dim}}, the exact tokens of every multi-vector field
 
 Every object is checked against the digest that names it before a byte of it is decoded: the chain entry's `meta`
 ObjRef for meta.json, each run's ObjRef for the run, and each page's digest from its run's footer.
@@ -190,7 +192,25 @@ class Generation:
         return out
 
     def has_vectors(self) -> bool:
-        return any(int((f or {}).get("rows") or 0) for f in (self.meta.get("fields") or {}).values())
+        return bool(self.meta.get("multi")) or any(int((f or {}).get("rows") or 0)
+                                                   for f in (self.meta.get("fields") or {}).values())
+
+    def multi_field(self, name: str):
+        """Multi-vector field `name` (B.10): its MVS_MVF1 object through the record `multi.<name>`, or None when the
+        generation has no such field."""
+        from .multivec import MultiField
+
+        ref = (self.meta.get("multi") or {}).get(name)
+        return None if ref is None else MultiField(fetch_obj(self.store, ref["obj"]), ref)
+
+    def multi_vectors(self) -> dict[str, dict]:
+        """{id: {field: tokens}} for every multi-vector field, the exact float32 tokens (tok32), n_tokens x dim."""
+        out: dict[str, dict] = {}
+        for name in sorted(self.meta.get("multi") or {}):
+            f = self.multi_field(name)
+            for i in f.ids():
+                out.setdefault(i, {})[name] = f.tokens(i)
+        return out
 
     def payloads(self) -> dict[str, dict]:
         """Every live row's payload (B.6.2, B.6.4): runs newest first, the first kind 0 row or tombstone decides,
@@ -270,10 +290,12 @@ def current(ns) -> Generation | None:
     if int(entry.get("seq", -1)) != seq:
         raise MvsError("DigestMismatch", f"chain entry {name} says seq {entry.get('seq')}")
     meta = json.loads(fetch_obj(ns.store, entry["meta"]))
-    if meta.get("format") not in (1, 2):
+    # A.3.1: 1 plain, 2 with ancestors, 3 with a multi-vector field, 4 with both; the format is exactly what the
+    # generation holds.
+    if meta.get("format") not in (1, 2, 3, 4):
         raise MvsError("UnknownTag", f"meta.json format {meta.get('format')}")
-    if (meta.get("format") == 2) != bool(meta.get("ancestors")):
-        raise MvsError("UnknownTag", "meta.json format and ancestors disagree")
+    if meta.get("format") != 1 + bool(meta.get("ancestors")) + 2 * bool(meta.get("multi")):
+        raise MvsError("UnknownTag", "meta.json format disagrees with its ancestors and multi-vector fields")
     for k in ("gen_id", "frontier"):
         if str(meta.get(k)) != str(entry.get(k)):
             raise MvsError("DigestMismatch", f"meta.json {k} differs from its chain entry")

@@ -58,3 +58,46 @@ def search(root, vector_name: str, query, k: int = 10, namespace: str | None = N
     ns = open_plane(root).namespace(namespace)
     ids, pays, m = points(ns, vector_name, at, where)
     return top_k(ids, pays, m, query, k, metric, vector_name)
+
+
+def search_multi(root, field: str, query, k: int = 10, namespace: str | None = None,
+                 where: Callable[[dict], bool] | None = None, at: int | None = None) -> list[tuple[str, float, dict]]:
+    """Late-interaction (MaxSim) search over multi-vector field `field`, exhaustive, with the shard's scores: a row
+    whose tokens are still the generation's scores its tok8 rows (multivec.maxsim_rows8), a row the log gave tokens
+    scores its exact floats (multivec.maxsim). `query` is n_tokens x dim. Returns [(document_id, score, payload)],
+    best first, ties by id."""
+    from . import multivec
+    from .generation import current
+    from .namespace import apply, matches
+
+    ns = open_plane(root).namespace(namespace)
+    gen = current(ns)
+    if gen is not None and at is not None and at < gen.frontier:
+        ns.documents(at=at)  # refuses, with the reason
+    points = ns.documents(at=gen.frontier) if gen is not None else {}
+    gf = gen.multi_field(field) if gen is not None else None
+    from_gen = set(gf.ids()) if gf is not None else set()
+    # Replay the log above the generation, noting which rows stop holding the generation's tokens for the field.
+    for c in ns.commits(after=gen.frontier if gen is not None else 0, upto=at):
+        for op in c["ops"]:
+            if op[0] == "upsert" and field in op[2] or op[0] == "delete":
+                from_gen.discard(op[1])
+            elif op[0] == "delete_by_filter":
+                from_gen -= {i for i, r in points.items() if matches(r["payload"], op[1])}
+            elif op[0] == "delete_namespace":
+                from_gen.clear()
+            apply(points, op)
+    hits, pays = [], {}
+    for pid, p in points.items():
+        v = p["vectors"].get(field)
+        if v is None or np.asarray(v).ndim != 2:
+            continue
+        if where is not None and not where(p["payload"]):
+            continue
+        if pid in from_gen:
+            s = multivec.maxsim_rows8(query, gf.rows8(pid), gf.get(pid)["dim"])
+        else:
+            s = multivec.maxsim(query, v)
+        hits.append((pid, s))
+        pays[pid] = p["payload"]
+    return [(i, s, pays[i]) for i, s in multivec.rank(hits, k)]

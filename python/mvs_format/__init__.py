@@ -6,6 +6,7 @@
     mvs.tables(ns)                                       # {collection: pyarrow.Table}, one commit
     mvs.duckdb("s3://bucket/mvs").sql("SELECT count(*) FROM notes")
     mvs.search("./plane", "multilingual_e5_large_instruct_v1", qvec, k=5)
+    mvs.search_multi("./plane", "colbert", query_tokens, k=5)       # MaxSim over a multi-vector field
     w = mvs.open("./plane").writer("ns_demo"); w.upsert("d1", {"title": "hi"}, {"v": [0.1, 0.2]}); w.commit()
 """
 
@@ -13,7 +14,8 @@ import sys as _sys
 import types as _types
 
 from .namespace import Namespace, Plane, Writer, open
-from .search import search
+from . import multivec
+from .search import search, search_multi
 from .wal import MvsError, decode_commit, encode_commit
 
 # The names below need pyarrow, an optional dependency, so their modules load on first use: the reader, the
@@ -51,5 +53,5 @@ class _Package(_types.ModuleType):
 _sys.modules[__name__].__class__ = _Package
 
 __version__ = "0.2.0"
-__all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "duckdb", "polars", "pandas",
+__all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "search_multi", "multivec", "duckdb", "polars", "pandas",
            "datafusion", "ray", "dataset", "daft", "hf", "spark", "torch", "lookml", "serve", "MvsError", "decode_commit", "encode_commit"]

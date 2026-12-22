@@ -115,6 +115,9 @@ class Namespace:
                     apply(points, op)
             return points
         vecs = gen.vectors() if vectors and gen.has_vectors() else {}
+        if vectors:
+            for pid, mv in gen.multi_vectors().items():
+                vecs.setdefault(pid, {}).update(mv)
         points = {pid: {"payload": p, "vectors": dict(vecs.get(pid) or {})} for pid, p in gen.payloads().items()}
         for c in self.commits(after=gen.frontier, upto=at):
             for op in c["ops"]:
