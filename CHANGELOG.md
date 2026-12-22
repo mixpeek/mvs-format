@@ -6,13 +6,7 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
-## 0.2.0
-
-### Changed
-
-- The Python package imports as `mvs_format`, a name that cannot clash with another package called `mvs` in the
-  same process. `import mvs` still works: it is an alias that gives the same package and the same submodules
-  (`mvs.wal is mvs_format.wal`). The source moved from `python/mvs/` to `python/mvs_format/`.
+## 0.3.0
 
 ### Added
 
@@ -24,6 +18,22 @@ Spec versions (2.0-draft) are separate from package versions.
   `mvs_format.search_multi` searches a multi-vector field over a generation and its log. The generation reader takes
   meta formats 3 and 4 and returns multi-vector values, and `python -m mvs_format check` verifies each field's object.
 - `conformance/mvf1/`: an `MVS_MVF1` object and MaxSim scores written by the shard's own code (`gen.sh` rebuilds them).
+- `mvs_format.search_sparse`: dot-product search over a sparse field (sparse values live only in the log).
+- `mvs_format.STRUCTURES`: each vector kind (dense, sparse, multi-vector) with its scorer, the search function that
+  answers it, the generation object that holds it, and a small fixture (documents, query, expected order) a consumer
+  can round-trip and rank, so its CI fails by name when the format adds a kind it cannot handle.
+  `mvs_format.TECHNIQUE_TAGS`: section 6.1's tag registry, checked against the spec's table.
+
+## 0.2.0
+
+### Changed
+
+- The Python package imports as `mvs_format`, a name that cannot clash with another package called `mvs` in the
+  same process. `import mvs` still works: it is an alias that gives the same package and the same submodules
+  (`mvs.wal is mvs_format.wal`). The source moved from `python/mvs/` to `python/mvs_format/`.
+
+### Added
+
 - `docs/architecture.md`: the open projects MVS is built on, the state of each use, and measured numbers with their
   conditions.
 - Spec B.8 and A.3.1: a BM25 field's record may name its analyzer (`"analyzer": "english"`); the `english` chain

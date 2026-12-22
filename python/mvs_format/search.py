@@ -101,3 +101,27 @@ def search_multi(root, field: str, query, k: int = 10, namespace: str | None = N
         hits.append((pid, s))
         pays[pid] = p["payload"]
     return [(i, s, pays[i]) for i, s in multivec.rank(hits, k)]
+
+
+def sparse_dot(query: dict, doc: dict) -> float:
+    """Dot product of two sparse vectors (`{"indices": [...], "values": [...]}`) over the indices they share, in
+    float32 values summed as float64."""
+    q = dict(zip(np.asarray(query["indices"], np.uint32).tolist(), np.asarray(query["values"], np.float32).tolist()))
+    return float(sum(q.get(i, 0.0) * v for i, v in zip(np.asarray(doc["indices"], np.uint32).tolist(),
+                                                        np.asarray(doc["values"], np.float32).tolist())))
+
+
+def search_sparse(root, field: str, query: dict, k: int = 10, namespace: str | None = None,
+                  where: Callable[[dict], bool] | None = None, at: int | None = None) -> list[tuple[str, float, dict]]:
+    """Exhaustive search over sparse field `field` by dot product. Sparse values live only in the log (spec B.11), so
+    this reads every document the namespace holds at `at`. Returns [(document_id, score, payload)], best first, ties
+    by id; documents sharing no index with the query score 0 and still rank."""
+    ns = open_plane(root).namespace(namespace)
+    hits = []
+    for pid, p in ns.documents(at=at).items():
+        v = p["vectors"].get(field)
+        if not isinstance(v, dict) or (where is not None and not where(p["payload"])):
+            continue
+        hits.append((pid, sparse_dot(query, v), p["payload"]))
+    hits.sort(key=lambda h: (-h[1], h[0].encode("utf-8")))
+    return hits[:k]
