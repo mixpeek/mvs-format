@@ -7,7 +7,7 @@ psql=(psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB
 "${psql[@]}" <<'SQL'
 CREATE EXTENSION IF NOT EXISTS plpython3u;
 CREATE EXTENSION IF NOT EXISTS vector;
-DO $$ import mvs.postgres; mvs.postgres.install(plpy) $$ LANGUAGE plpython3u;
+DO $$ import mvs_format.postgres; mvs_format.postgres.install(plpy) $$ LANGUAGE plpython3u;
 SQL
 if [ -n "${MVS_ROOT:-}" ]; then
   "${psql[@]}" -v root="$MVS_ROOT" -v names="${MVS_NAMESPACES:-}" <<'SQL'

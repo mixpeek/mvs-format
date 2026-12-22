@@ -35,9 +35,9 @@ pass the conformance corpus.
 | Reader and validator (`reader/`): v1 in full, v2 commit chain and WAL integrity | here |
 | Python reader and writer (`python/`): the WAL, documents at any commit, Arrow tables per the SQL mapping, exact vector search | here |
 | Connectors (`python/`): DuckDB, Polars, pandas, DataFusion, Ray, Daft, Hugging Face datasets, Spark, PyTorch, PyArrow datasets; local or s3://, gs://, az:// | here, for every v2 namespace, compacted or not |
-| LangChain (`python/mvs/langchain.py`): a VectorStore and retriever over a namespace | here: passes LangChain's own conformance suite (`langchain-tests`) |
-| Looker (`python/mvs/looker.py`): LookML generated per collection, and a read-only Postgres-wire endpoint Looker's PostgreSQL 9.5+ dialect connects to | here: every field of 7 production Mixpeek namespaces and minipeek's answers through psycopg and pgjdbc as Python computes it; runs in CI |
-| Independent generation reader in pure Python (`python/mvs/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
+| LangChain (`python/mvs_format/langchain.py`): a VectorStore and retriever over a namespace | here: passes LangChain's own conformance suite (`langchain-tests`) |
+| Looker (`python/mvs_format/looker.py`): LookML generated per collection, and a read-only Postgres-wire endpoint Looker's PostgreSQL 9.5+ dialect connects to | here: every field of 7 production Mixpeek namespaces and minipeek's answers through psycopg and pgjdbc as Python computes it; runs in CI |
+| Independent generation reader in pure Python (`python/mvs_format/generation.py`): meta.json, payload runs, id runs, cluster objects' rerank rows | here |
 | Conformance corpus: namespaces from the shard and minipeek, eight broken ones every reader must refuse | here |
 | End-to-end check (`lifecycle/`): Mixpeek and minipeek namespaces read live through DuckDB, Polars and pandas and exported to Parquet, equal to the API value by value | here: 7 production Mixpeek namespaces and minipeek's example, every stored value and vector equal; minipeek's leg runs in CI |
 | v2 generations to Arrow in the Rust library, with search over the index (RaBitQ codes, postings) | in progress |

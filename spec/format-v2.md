@@ -1754,7 +1754,7 @@ A writer of `rq4` MAY leave the object's SQ4 sections empty (`sq_len` 0): no que
 
 To verify a section against its rerank rows: `R(v - c')` for each row's f16 vector `v` lies within
 `delta / 2` of `lo + delta * L_i` in every component, up to f16 rounding, and `n2` equals `||v||^2` up to
-the same rounding. `python/mvs/accel.py` does this, with its own implementation of the rotation checked
+the same rounding. `python/mvs_format/accel.py` does this, with its own implementation of the rotation checked
 against 4.3's test vector.
 
 Format 2.0-draft behaviour: written by `index/` (`--codes rq4`); `rabitq1` stays the default.
@@ -2208,7 +2208,7 @@ A range read fetches the code pages of the numeric pages it reads and estimates 
 part's `footer` BlockRef, so a reader that derives the key (A.2.2) reads the footer beside `meta.json`. A reader
 checks it against the BlockRef's length and xxh3.
 
-Verification, as `python/mvs/accel.py` does it: each copied region's ordinals equal the value's row set; each
+Verification, as `python/mvs_format/accel.py` does it: each copied region's ordinals equal the value's row set; each
 copied or column code equals, byte for byte, the code of the same row in its cluster's code section; the column
 has one page per numeric page with the same rows; the footer copy equals the footer.
 

@@ -4,15 +4,17 @@ Read, write, query and search MVS namespaces in pure Python: the `.mvs` objects 
 [minipeek](https://github.com/mixpeek/minipeek) write, on a local disk or straight from object storage.
 
 ```bash
-pip install "mvs-format[duckdb]"   # once 0.1.0 is on PyPI; until then:
-pip install "mvs-format[duckdb] @ git+https://github.com/mixpeek/mvs-format#subdirectory=python"
+pip install "mvs-format[duckdb]"
 ```
 
 The base install (`pip install mvs-format`) reads, writes, searches and checks namespaces with no pyarrow. Arrow
 tables and every connector need pyarrow: `mvs-format[arrow]`, or any engine extra, which includes it.
 
+The package imports as `mvs_format`. `import mvs` gives the same package (the name before 0.2.0), so existing code
+keeps working; new code should import `mvs_format`, which cannot clash with another package named `mvs`.
+
 ```python
-import mvs
+import mvs_format as mvs
 
 con = mvs.duckdb("s3://my-bucket/mvs", vectors=True)       # every collection a view, one commit pinned
 con.sql("SELECT topic, count(*) FROM notes GROUP BY 1")

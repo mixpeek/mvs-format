@@ -39,7 +39,7 @@ The spec is the contract, so a format change goes through more steps than a code
 
 ## Adding a connector
 
-A connector is a function in `python/mvs/connectors.py` (or its own module, such as `looker.py` or `langchain.py`).
+A connector is a function in `python/mvs_format/connectors.py` (or its own module, such as `looker.py` or `langchain.py`).
 Its engine is an optional extra in `python/pyproject.toml`, so `pip install mvs-format` stays small. Add a test that
 runs a real query through the engine, add a row to [`docs/integrations.md`](docs/integrations.md), and make sure a
 CI job installs the engine so the test cannot skip.

@@ -46,7 +46,7 @@ or inside the database:
 ```sql
 CREATE EXTENSION IF NOT EXISTS plpython3u;
 CREATE EXTENSION IF NOT EXISTS vector;
-DO $$ import mvs.postgres; mvs.postgres.install(plpy) $$ LANGUAGE plpython3u;
+DO $$ import mvs_format.postgres; mvs_format.postgres.install(plpy) $$ LANGUAGE plpython3u;
 SELECT mvs.attach('gs://bucket/mvs', 'ns_...', 'products');
 SELECT mvs.grant_reader('analyst');
 ```

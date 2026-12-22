@@ -19,7 +19,7 @@ jobs:
         env: {TAG: "${{ github.event.release.tag_name }}"}
         run: |
           want=$(python -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")
-          code=$(python -c "import re; print(re.search(r'__version__ = \"(.+)\"', open('python/mvs/__init__.py').read())[1])")
+          code=$(python -c "import re; print(re.search(r'__version__ = \"(.+)\"', open('python/mvs_format/__init__.py').read())[1])")
           test "${TAG#v}" = "$want" && test "$want" = "$code" || { echo "::error::tag $TAG, pyproject $want, mvs.__version__ $code"; exit 1; }
       - name: the corpus, the spec and the package, with SHA256SUMS
         env: {TAG: "${{ github.event.release.tag_name }}", GH_TOKEN: "${{ github.token }}"}

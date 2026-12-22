@@ -6,6 +6,14 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+## 0.2.0
+
+### Changed
+
+- The Python package imports as `mvs_format`, a name that cannot clash with another package called `mvs` in the
+  same process. `import mvs` still works: it is an alias that gives the same package and the same submodules
+  (`mvs.wal is mvs_format.wal`). The source moved from `python/mvs/` to `python/mvs_format/`.
+
 ### Added
 
 - `docs/architecture.md`: the open projects MVS is built on, the state of each use, and measured numbers with their

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mvs-format"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read, write, query and search MVS (.mvs) namespaces: the open object-storage format for vectors and documents. DuckDB, pandas, Polars, PyArrow, LangChain, Spark, Ray, PyTorch, Hugging Face, DataFusion, Daft and Looker, in pure Python."
 readme = "README.md"
 license = "Apache-2.0"
@@ -51,4 +51,4 @@ Documentation = "https://mixpeek.com/docs/vector-store/storage-format"
 asyncio_mode = "auto"  # LangChain's vector store suite (tests/test_langchain.py) has async tests
 
 [tool.hatch.build.targets.wheel]
-packages = ["mvs"]
+packages = ["mvs_format", "mvs"]  # mvs_format is the package; mvs is the pre-0.2.0 name, an alias of it

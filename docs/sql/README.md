@@ -19,7 +19,7 @@ rank with SQL.
 | DataFusion, Polars, pandas, Spark, Ray, Daft | in process from Python | in DataFusion and Spark through SQL arrays | [../integrations.md](../integrations.md) |
 | psql, DBeaver, Metabase, Superset, Grafana, Tableau, any Postgres driver | connect to `mvs-postgres` as to any Postgres | pgvector operators | [postgres.md](postgres.md) |
 | A Mixpeek namespace | `mvs-postgres` with `MIXPEEK_API` and `MIXPEEK_NAMESPACES`, through Mixpeek's SQL endpoint with your key | in Mixpeek retrievers | [postgres.md](postgres.md#a-mixpeek-namespace) |
-| Looker | `python -m mvs serve` (Postgres wire) and generated LookML | no | [../../python/mvs/looker.py](../../python/mvs/looker.py) |
+| Looker | `python -m mvs serve` (Postgres wire) and generated LookML | no | [../../python/mvs_format/looker.py](../../python/mvs_format/looker.py) |
 
 Cloud warehouses, by their own federation features against `mvs-postgres` (or a Mixpeek namespace through it).
 These follow each vendor's documented feature and have not been run here, since each needs a paid account:

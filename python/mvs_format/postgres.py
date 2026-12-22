@@ -11,7 +11,7 @@ In SQL, as a superuser, once per namespace:
 
     CREATE EXTENSION IF NOT EXISTS plpython3u;
     CREATE EXTENSION IF NOT EXISTS vector;
-    DO $$ import mvs.postgres; mvs.postgres.install(plpy) $$ LANGUAGE plpython3u;   -- the mvs schema and mvs.attach
+    DO $$ import mvs_format.postgres; mvs_format.postgres.install(plpy) $$ LANGUAGE plpython3u;   -- the mvs schema and mvs.attach
     SELECT mvs.attach('gs://bucket/mvs', 'ns_...', 'products_ns');                     -- one view per collection
 
 or from the shell, to print the same statements: `python -m mvs postgres ROOT [--namespace NS] [--schema S]`.
@@ -176,7 +176,7 @@ def ddl(root, namespace: str | None = None, schema: str | None = None) -> list[s
         cols = columns(t)
         fn = f"{s}.{ident('_mvs_' + name)}"
         sig = ", ".join(f"{ident(c)} {typ}" for c, typ, _, _ in cols)
-        body = (f"import mvs.postgres\nreturn mvs.postgres.rows({root!r}, {ns_id!r}, {name!r})")
+        body = (f"import mvs_format.postgres\nreturn mvs_format.postgres.rows({root!r}, {ns_id!r}, {name!r})")
         out.append(f"CREATE OR REPLACE FUNCTION {fn}() RETURNS TABLE ({sig}) LANGUAGE plpython3u STABLE AS {literal(body)}")
         out.append(f"CREATE OR REPLACE VIEW {s}.{ident(name)} AS SELECT * FROM {fn}()")
         out.append(f"COMMENT ON VIEW {s}.{ident(name)} IS "
@@ -191,8 +191,8 @@ INSTALL = [
     "COMMENT ON SCHEMA mvs IS 'MVS in place: mvs.attach(root, namespace, schema) makes one view per collection; mvs.columns describes every attached column.'",
     """CREATE OR REPLACE FUNCTION mvs.attach(root text, namespace text DEFAULT NULL, schema_name text DEFAULT NULL)
 RETURNS SETOF text LANGUAGE plpython3u AS $f$
-import mvs.postgres
-for st in mvs.postgres.ddl(root, namespace, schema_name):
+import mvs_format.postgres
+for st in mvs_format.postgres.ddl(root, namespace, schema_name):
     plpy.execute(st)
     yield st.split(" AS ")[0][:200]
 $f$""",
@@ -207,8 +207,8 @@ WHERE c.relkind = 'v' AND obj_description(n.oid, 'pg_namespace') LIKE 'MVS names
 ORDER BY 1, 2, a.attnum""",
     "COMMENT ON VIEW mvs.columns IS 'Every column of every attached MVS collection, with its type and description.'",
     """CREATE OR REPLACE FUNCTION mvs.namespaces(root text) RETURNS text[] LANGUAGE plpython3u AS $f$
-import mvs
-return mvs.open(root).namespaces()
+import mvs_format
+return mvs_format.open(root).namespaces()
 $f$""",
     """CREATE OR REPLACE FUNCTION mvs.grant_reader(role_name text) RETURNS void LANGUAGE plpython3u AS $f$
 q = plpy.quote_ident(role_name)
@@ -222,8 +222,8 @@ plpy.execute(f"ALTER ROLE {q} SET default_transaction_read_only = on")
 $f$""",
     """CREATE OR REPLACE FUNCTION mvs.attach_mixpeek(api text, namespace text, schema_name text DEFAULT NULL)
 RETURNS SETOF text LANGUAGE plpython3u AS $f$
-import mvs.postgres
-for st in mvs.postgres.mixpeek_ddl(api, namespace, schema_name):
+import mvs_format.postgres
+for st in mvs_format.postgres.mixpeek_ddl(api, namespace, schema_name):
     plpy.execute(st)
     yield st.split(" AS ")[0][:200]
 $f$""",
@@ -296,7 +296,7 @@ def mixpeek_ddl(api: str, namespace: str, schema: str | None = None) -> list[str
     for t, cs in by.items():
         fn = f"{s}.{ident('_mvs_' + t)}"
         sig = ", ".join(f"{ident(c)} {typ}" for c, typ, _ in cs)
-        body = (f"import mvs.postgres\nreturn mvs.postgres.mixpeek_rows({api!r}, {namespace!r}, {t!r}, "
+        body = (f"import mvs_format.postgres\nreturn mvs_format.postgres.mixpeek_rows({api!r}, {namespace!r}, {t!r}, "
                 f"{[(c, typ) for c, typ, _ in cs]!r})")
         out.append(f"CREATE OR REPLACE FUNCTION {fn}() RETURNS TABLE ({sig}) LANGUAGE plpython3u VOLATILE AS {literal(body)}")
         out.append(f"CREATE OR REPLACE VIEW {s}.{ident(t)} AS SELECT * FROM {fn}()")
