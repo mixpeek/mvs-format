@@ -55,6 +55,6 @@ class _Package(_types.ModuleType):
 
 _sys.modules[__name__].__class__ = _Package
 
-__version__ = "0.3.0"
+__version__ = "0.2.1"
 __all__ = ["open", "Plane", "Namespace", "Writer", "tables", "table", "search", "search_multi", "search_sparse", "STRUCTURES", "TECHNIQUE_TAGS", "multivec", "duckdb", "polars", "pandas",
            "datafusion", "ray", "dataset", "daft", "hf", "spark", "torch", "lookml", "serve", "MvsError", "decode_commit", "encode_commit"]

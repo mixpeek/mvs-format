@@ -6,7 +6,7 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
-## 0.3.0
+## 0.2.1
 
 ### Added
 
