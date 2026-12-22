@@ -98,6 +98,7 @@ P/blobs/rr/<field>/num/<attr>-<gen_id>.bin        numeric postings (MVS_RRN1, pa
 P/blobs/rr/<field>/attr/<attr>-<gen_id>.qcp       code copies or code column body (B.7.9), optional
 P/blobs/rr/<field>/delta/<pid:06>-<gen_id>.rrx    delta sidecar (MVS_RRX1, part 2)
 P/blobs/bm25/<field>/<gen_id>/<file>              one tantivy file (part 2)
+P/blobs/mv/<field>/<gen_id>.mvf                   multi-vector field object (MVS_MVF1, B.10)
 P/blobs/pay/<level>-<gen_id>[.<part>].pst         payload run (MVS_PST2, part 2)
 P/blobs/ids/<level>-<gen_id>[.<part>].idx         id-index run (MVS_IDX1, part 2)
 P/derived/sys/<stem>/f<F>-k<K>[-d<D>]/<NNNN>.six    system-field index part (MVS_IDX1, section 2.5)
@@ -306,7 +307,7 @@ Top-level fields (`GenerationMeta`):
 
 | field | JSON type | meaning |
 |---|---|---|
-| format | integer | 1: every key under this namespace's prefix. 2: a branch generation that may name keys under an ancestor's prefix |
+| format | integer | 1: every key under this namespace's prefix. 2: a branch generation that may name keys under an ancestor's prefix. 3: a generation with at least one multi-vector field. 4: both |
 | namespace | string | namespace id (section 2.3 rule 1) |
 | gen_id | string | this generation's id (section 2.4) |
 | frontier | integer | highest WAL commit number folded in |
@@ -316,6 +317,7 @@ Top-level fields (`GenerationMeta`):
 | id_runs | array | `RunRef`, same order |
 | postings | object | payload field name to `{ "parts": { vector field: PostingsPart } }` |
 | bm25 | object | BM25 field name to `{ "files": [[tantivy name, ObjRef]], "docs": integer, "analyzer": string }`. `analyzer` is optional and absent for the default analyzer, so a generation with only default fields keeps its bytes; the one known value is `"english"` (B.8). An unknown value refuses that field's BM25 reads and folds |
+| multi | object | multi-vector field name to `MultiRef` (B.10.1); absent when the generation has none, so a generation without one keeps its bytes |
 | bm25_declared | object | the text fields declared for this generation, each mapped to `null` when `bm25` has its index, or to the reason it has none (`"deferred"`, `"failed"`, `"stopped_watermark"`, `"stopped_rebuild"`, `"stopped_disk"`, `"stopped_time"`; a reader treats any other string the same way). Present only when at least one has none, so a generation with every declared field indexed keeps its bytes |
 | blobs | array | every blob this generation names, as `[key, size, xxh3]`, sorted by key bytes, unique |
 | counts | object | `{ "rows": integer, "per_field": { field: integer } }` live rows |
@@ -359,10 +361,13 @@ are part 2's.
 
 Rules a reader applies, as the code does:
 
-- A reader MUST refuse `format` values other than 1 and 2.
-- A reader MUST refuse a document where `format` is 2 and `ancestors` is
-  empty, or `format` is 1 and `ancestors` is non-empty. Format 2 is exactly
-  "has ancestors".
+- A reader MUST refuse `format` values other than 1, 2, 3 and 4.
+- A reader MUST refuse a document whose `format` is not
+  `1 + (ancestors non-empty) + 2 * (multi non-empty)`. Formats 2 and 4 are
+  exactly "has ancestors", 3 and 4 exactly "has a multi-vector field". A
+  reader that predates multi-vector fields refuses formats 3 and 4: serving
+  one would answer a multi-vector search from the log alone, and compacting
+  one would drop the field's tokens.
 - A reader MUST check the bytes against the chain entry's `meta` ObjRef
   (size and xxh3) before decoding.
 - A writer MUST list in `blobs` every key under `blobs/` the generation
@@ -379,8 +384,8 @@ Format 2.0-draft behaviour: unknown JSON fields are ignored on decode (no
 writer is dropped by an older reader without error. This has happened once:
 `FieldMeta.deltas` was added with `#[serde(default)]`, and a reader built
 before it would treat delta objects as ordinary partitions and return
-superseded rows. The `format` integer is the only gate, and it moved to 2 for
-branches only.
+superseded rows. The `format` integer is the only gate. It moved to 2 for
+branches and to 3 and 4 for multi-vector fields.
 
 > **Required at 2.0** (7.5 item 1, "Feature gating"): `required_features`
 > and `optional_features` in `meta.json`, checked before any other field is
@@ -396,7 +401,9 @@ branches only.
 > `encryption` in meta and a `key_id` per object reference, with 0 reserved
 > for unknown. Neither exists.
 
-Source: `v2/segment/meta.rs:14-46,48-73,88-121,123-168,218-270,272-317`;
+Source: `v2/segment/meta.rs:14-46,48-73,88-121,123-168,218-270,272-317`
+(at `09443f53cd6`, `meta.rs:24-30,231-276,333-339,384-432` for formats 3 and
+4 and `multi`);
 `v2/segment/writer.rs:184-209,1101-1146`; `v2/segment/fsck.rs:164-203`;
 `v2/setsum.rs:167-176`.
 
@@ -408,7 +415,7 @@ them apart by the JSON type of `format` and by the path.
 | | v1 (`MSF-SPEC.md` 3.1) | v2 (this section) |
 |---|---|---|
 | path | `mvs/snapshots/<ns>/<shard>/latest/meta.json` and `versions/<id>/meta.json` | `ns/<ns>/gen/<gen_id>/meta.json` |
-| `format` | string `"lire_rs_v1"` | integer 1 or 2 |
+| `format` | string `"lire_rs_v1"` | integer 1 to 4 |
 | describes | one snapshot of one shard | one generation of one namespace |
 | identity keys | `namespace_id`, `shard_id`, `snapshot_id` | `namespace`, `gen_id`, `prev`, `frontier` |
 | members | implied by fixed paths; optional per-member digest footer | every blob listed with size and xxh3; heads by ObjRef |
@@ -520,7 +527,8 @@ string) to its content; a unit variant is the variant name as a string;
 
 - `{"Dense": bin(RawF32)}`
 - `{"Sparse": [indices: [u32, ...], values: bin(RawF32)]}`
-- `{"Multi": [bin(RawF32), ...]}` (one entry per token)
+- `{"Multi": [bin(RawF32), ...]}` (one entry per token; once compacted, the
+  field's `MVS_MVF1` object, B.10)
 
 Semantics fixed by the code: a DeleteByFilter applies to rows with seq below
 its own seq. Upsert merges into the existing row; Patch applies `set` and
@@ -959,6 +967,11 @@ Registry as built (`rangeread/tags.rs` `KNOWN` and `NUMERIC`):
 | modality | `text`, `visual` |
 | cluster_size, candidates_version, plaid_centroids, plaid_coarse, max_doc_tokens | any decimal u64 |
 
+The multi-vector keys describe the range-read multi-vector layout, which no
+v2 generation names; an `MVS_MVF1` field carries no tags (B.10.6). `muvera`
+is registered and has no encoder, and the only multi-vector head reader
+refuses it.
+
 `meta.json` repeats the map as `FieldMeta.tags`. No v2 reader reads that copy;
 it is written for people and tools. A reader MUST validate the head's tags.
 
@@ -986,7 +999,7 @@ Where the refusal holds today:
 |---|---|---|
 | WAL commit | version ≠ 1, op kind ∉ 1..5 | `UnknownTag` |
 | WAL commit | bad magic, digest, CRC, framing | `DigestMismatch` |
-| meta.json | `format` ∉ {1, 2}, or `format` disagrees with `ancestors`, or does not parse | `UnknownTag` (serving path) |
+| meta.json | `format` ∉ {1, 2, 3, 4}, or `format` disagrees with `ancestors` and `multi`, or does not parse | `UnknownTag` (serving path) |
 | chain entry | does not parse | `UnknownTag` (serving path) |
 | branch.json | `format` ≠ 1 | fork error `Corrupt` |
 | head tags | unknown key or value | `UnknownTag` |
@@ -997,9 +1010,10 @@ unknown WAL flag bits are ignored. A newer writer that adds meaning in either
 place is read by an older reader as if the addition were absent. Part 2
 covers the segment objects whose version is checked only by fsck.
 
-`format` 2 of `meta.json` is the one readers-first gate added so far: a build
-that predates branches refuses a branch generation instead of serving or
-collecting it.
+`format` 2 of `meta.json` was the first readers-first gate: a build that
+predates branches refuses a branch generation instead of serving or
+collecting it. Formats 3 and 4 are the second: a build that predates
+multi-vector fields refuses a generation that has one.
 
 > **Required at 2.0** (7.5 evolution rules 2, 3, 5 and 9): feature checks
 > before decoding; append-only features with frozen defaults; writer editions
@@ -1197,6 +1211,7 @@ Source: `v2/segment/meta.rs:42-46`; `v2/types.rs:154-162`;
 | `MVS_RRN1` | numeric column | `u32`, 1 | no | `postings[P].parts[F].body`, `.footer` |
 | `MVS_RRS1` | sorted string column | `u32`, 1 | no | `postings[P].parts[F].body`, `.footer` |
 | (none) | BM25 tantivy files | none | n/a | `bm25[F].files[*]` |
+| `MVS_MVF1` | multi-vector field | `u32`, 1 | no (fold and get-by-id only) | `multi[F].obj`, `.dir`, `.tok8`, `.tok32` |
 
 `P` is a payload path or a reserved part name (section 7.1), `F` a vector
 field name. The `meta.json` fields named in the last column are part 1's;
@@ -1968,7 +1983,7 @@ Entries MUST be sorted by value bytes and distinct; readers binary-search.
 The writer omits values with no rows; readers also skip `total = 0`. A
 reader MUST refuse a directory under 20 bytes or with a digest mismatch.
 There is no version field. The layout and field names are inherited from the
-retired `MVS_RRA1` attribute object (section 10), which is why the region
+retired `MVS_RRA1` attribute object (section 11), which is why the region
 length appears twice.
 
 Source: `rangeread/format.rs:986-1063`; `v2/segment/postings.rs:614-668`;
@@ -2345,20 +2360,167 @@ and at most 1 MiB a range) is an optimisation with no format effect.
 
 Source: `v2/read/dense.rs:46-48,164-176,421-576,930-1017`; `v2/read/mod.rs:105`.
 
-### B.10 Objects that v2 generations do not list
+### B.10 Multi-vector field, `MVS_MVF1`
+
+A multi-vector (late interaction) value holds one vector per token or image patch, as ColBERT and ColPali make
+them. In the log it is `WireVec` `Multi` (A.3.3.2). In a generation, each multi-vector field is one `MVS_MVF1`
+object holding every live row's tokens for that field, in two encodings: `tok8`, which a search scores, and
+`tok32`, the exact floats. A generation that changes the field writes a new object; one that does not carries the
+base's object by name. A generation with no live row holding the field has no object for it.
+
+Unlike a dense field, a multi-vector field has no head, no clusters, no technique tags and no entry in `fields` or
+in the id runs: the object and its record under `multi` (A.3.1) are all of it.
+
+Every `Source:` line in B.10 is at `09443f53cd6`, the commit this section was
+read from. Source: `v2/segment/multi.rs:1-48`; `v2/segment/writer.rs:574-620`;
+`v2/write/segment_sink.rs:784-858`.
+
+#### B.10.1 Key and record
+
+The object's key is `P/blobs/mv/<field>/<gen_id>.mvf`, `<field>` escaped as A.2.3 says and `<gen_id>` the
+generation that wrote it. The key is listed in `blobs` with its size and digest, like any other blob, so a carried
+object keeps the key of the generation that first wrote it.
+
+`meta.json` records the field under `multi` (A.3.1) as a `MultiRef`:
+
+| field | JSON type | meaning |
+|---|---|---|
+| obj | ObjRef | the whole object |
+| docs | integer | rows holding the field: the directory's entry count, and the header's |
+| tokens | integer | tokens held, summed over the rows |
+| floats | integer | f32 values held, `sum(n_tokens * dim)` |
+| dir | BlockRef | the directory section |
+| tok8 | BlockRef | the `tok8` section |
+| tok32 | BlockRef | the `tok32` section |
+
+The three `BlockRef`s name ranges of `obj.key` and carry each range's xxh3-64. A reader fetches the sections it
+needs through them (B.1.2).
+
+Source: `v2/keys.rs:277-285`; `v2/segment/meta.rs:231-276`.
+
+#### B.10.2 Layout
+
+All integers little-endian.
+
+| Offset | Size | Type | Field | Notes |
+|---|---|---|---|---|
+| 0 | 8 | bytes | magic | `MVS_MVF1` |
+| 8 | 4 | u32 | version | 1 |
+| 12 | 4 | u32 | reserved | written 0, not read |
+| 16 | 8 | u64 | docs | directory entries |
+| 24 | | | directory | `docs` entries, below |
+| | | | `tok8` section | every document's `tok8` rows, in directory order |
+| | | | `tok32` section | every document's `tok32` rows, in directory order |
+
+The object has no trailer; `obj.xxh3` and the three section digests are its integrity.
+
+One directory entry:
+
+| Size | Type | Field |
+|---|---|---|
+| 2+n | str16 | id: the document id |
+| 4 | u32 | dim: this document's token dimension |
+| 4 | u32 | n_tokens |
+| 8 | u64 | off8: byte offset of its rows inside the `tok8` section |
+| 8 | u64 | off32: byte offset of its rows inside the `tok32` section |
+| 8 | u64 | xxh3-64 of its `tok32` rows |
+
+Entries are sorted by id bytes, with no repeats. Rows are packed: the first entry has `off8 = off32 = 0`, and each
+next entry's offsets are the previous one's plus its row bytes. The dimension is per document. The write path does
+not check a row's dimension against the field's, so a fold never refuses a row for it; a search refuses a query
+whose dimension differs from a row it scores (B.10.5).
+
+A `tok8` row, `4 + dim` bytes: the token's `amax` as f32, the largest absolute value of its components, then `dim`
+int8 values `q_j`. A `tok32` row, `4 * dim` bytes: the `dim` f32 components as given.
+
+`q_j` is computed in f32 as `x_j / amax * 127`, in that order, rounded to the nearest integer with halves away from
+zero (Rust `f32::round`; rounding halves to even gives other bytes), clamped to [-127, 127]. When `amax` is 0 every `q_j` is 0.
+`amax` is a running `max` from 0 that skips NaN, and a NaN `q_j` becomes 0. These `tok8` rows are byte for byte
+the rows of the shard's v1 token segments (`tok8.bin`).
+
+A writer MUST refuse: a document with no tokens, tokens of 0 dimensions, tokens of different lengths in one
+document, ids out of order or repeated, an id over 65,535 bytes, and a section over 4 GiB (`u32::MAX` bytes).
+
+Source: `v2/segment/multi.rs:16-40,84-110,136-209`; `index/multivec.rs:70-110`.
+
+#### B.10.3 Reading
+
+A reader:
+
+- MUST check `obj` against the object's bytes before decoding the whole object, and each section against its
+  `BlockRef` before decoding the section.
+- When it reads the header, MUST refuse a magic other than `MVS_MVF1`, a version other than 1, and a `docs`
+  different from `multi[F].docs`.
+- MUST refuse a directory whose ids are not strictly increasing, whose entries are not packed in order, with a 0
+  `dim` or `n_tokens`, with bytes left after `docs` entries, or whose rows do not cover the `tok8` and `tok32`
+  sections exactly.
+- MUST check a document's `tok32` rows against the entry's xxh3 before using them.
+
+The shard's search path reads only the directory and the `tok8` section (two ranged reads, both digest-checked),
+never the header or the `tok32` section, so on that path the version is not checked (B.12). The fold and get-by-id
+paths read `tok32`.
+
+Source: `v2/segment/multi.rs:212-354`; `v2/read/overlay/runs.rs:140-175`.
+
+#### B.10.4 Writing and folding
+
+A fold that changes the field (an upsert carrying it, or a changed id the object holds) rewrites the whole object:
+the base's rows of unchanged ids copied byte for byte, each upserted row's tokens encoded, deleted ids left out. An
+upsert that does not name the field keeps the row's tokens. A fold that changes nothing in the field carries the
+object by name and checks it against the base's `blobs` record.
+
+Source: `v2/write/segment_sink.rs:784-858`; `v2/segment/writer.rs:574-620`.
+
+#### B.10.5 Search
+
+A multi-vector search is exhaustive MaxSim, with no candidate stage. A row's score is the sum over query tokens of
+the best cosine between that query token and any of the row's tokens:
+
+    score(Q, D) = sum over i of max over j of cos(q_i, d_j)
+
+- A row in the generation, untouched by the log above it, scores its `tok8` rows: each row's int8 values, as f32,
+  stand for the token. Cosine ignores the row's `amax`.
+- A row the log gave tokens for the field scores those exact f32 tokens.
+- Results are ordered by score descending, then by id bytes ascending.
+
+The scores are f32 and their order of operations is part of the result, so a reader that wants the shard's scores
+bit for bit computes them this way: `dot(a, b)` keeps eight f32 lane sums over the whole chunks of eight
+components (lane `k` adds `a[8c+k] * b[8c+k]`, a multiply and then an add, with no fused multiply-add), adds the
+lanes left to right, then adds the remaining components one at a time; a norm is `sqrt(dot(v, v))`; `cos(a, b)` is
+`dot(a, b) / (|a| * |b|)`, or 0 when that product is 0; each query token's best is the largest cosine (a NaN never
+wins), and the score adds the bests in query token order, from 0. A query whose dimension differs from a scored
+row's is refused.
+
+`conformance/mvf1/` holds an object and its scores written by the shard's own code, with the rounding edges of
+B.10.2.
+
+Source: `v2/read/search/multi.rs:1-60,64-150`; `index/multivec.rs:744-787`; `index/simd.rs:11-48,365-377`.
+
+#### B.10.6 Technique tags and candidate generators
+
+`MVS_MVF1` carries no tags. The multi-vector keys of the tag registry (`candidates`, `tokens`, `token_pooling`,
+`modality`, `candidates_version`, `plaid_centroids`, `plaid_coarse`, `max_doc_tokens`; B.2.2) belong to the
+range-read multi-vector layout (`MVS_MVH1` heads), an approximate candidate generator for fields too large to scan.
+No v2 generation names that layout (B.11). Of `candidates`, `plaid` is built: its head writer tags `plaid` and its
+reader reads only `plaid`. `muvera` is a registered value with no encoder anywhere in the shard, and the head reader
+refuses a head tagged `muvera` by name, so no reader serves it today.
+
+Source: `rangeread/tags.rs:37-58`; `rangeread/mv.rs:44,212-222,923`.
+
+### B.11 Objects that v2 generations do not list
 
 Defined in the source tree, never named by a v2 `meta.json`: `MVS_RRA1`
 (attribute regions with copied SQ4 rows, plan 4.30), `MVSPST01` and
 `MVSPSI01` (the v1 range-read payload store, read by the `v2/cold` bench
 path), `MVS_MVH1` (multi-vector heads), `LIRE_P` partition blobs and the
-`MVS_SNAP` family (v1, `MSF-SPEC.md`). Sparse and multi-vector fields are
-refused by the v2 compactor and converter, so a v2 generation holds dense
-fields only.
+`MVS_SNAP` family (v1, `MSF-SPEC.md`). Sparse fields are refused by the v2
+compactor and converter, so a sparse value lives only in the log. A v2
+generation holds dense fields (B.2 to B.5) and multi-vector fields (B.10).
 
 Source: `rangeread/format.rs:986-989`; `rangeread/payload.rs:41-44`;
 `rangeread/mv.rs:44`; `v2/cold/mod.rs:30-35`; `v2/write/segment_sink.rs:43-45`.
 
-### B.11 Required at 2.0, by 7.5 item
+### B.12 Required at 2.0, by 7.5 item
 
 | 7.5 item | Gap in this part | Sections |
 |---|---|---|
@@ -2367,7 +2529,7 @@ Source: `rangeread/format.rs:986-989`; `rangeread/payload.rs:41-44`;
 | 4 relative blob keys | absolute keys in the head object table | 2.3 |
 | 6 quantizer in the files | `rabitq1` uses the `rand 0.8` ChaCha8 stream and `gen_bool`; seeds, rounds and centroid formulas absent from files | 2.7, 4 |
 | 7 typed postings | f64-only numeric, no `value_type`, filter semantics in code | 7.4, 7.7 |
-| extension: versions on the query path | runs, row sets, columns, cluster objects | 1.3, 9.1 |
+| extension: versions on the query path | runs, row sets, columns, cluster objects, `MVS_MVF1` | 1.3, 9.1, 10.3 |
 | extension: reserved bytes zero | run `u16`, postings `u32`, cluster flags, rerank padding | 3.1, 3.2, 6.2, 7.4 |
 | extension: required and ignorable tags | every tag required | 2.2 |
 | extension: codec byte and payload encoding | zstd and JSON implied | 6.2 |
@@ -2375,7 +2537,7 @@ Source: `rangeread/format.rs:986-989`; `rangeread/payload.rs:41-44`;
 | extension: BM25 header | tantivy files bare | 8 |
 | rule 1: digest algorithm id | implied by magic | 1.4 |
 
-### B.12 Open questions
+### B.13 Open questions
 
 Things a second implementer would have to guess from this commit:
 
@@ -2445,6 +2607,19 @@ Things a second implementer would have to guess from this commit:
     listed order is that order. The header's level byte is never read.
 22. **BM25.** The format is tantivy 0.22's file set and its `default`
     tokenizer; an implementer without tantivy has no specification to read.
+23. **Multi-vector dimension.** `MVS_MVF1` stores a dimension per document
+    and the field has none, so one field can hold rows a query of any single
+    dimension refuses. Should a writer refuse a row whose dimension differs
+    from the field's first?
+24. **Multi-vector scale.** A fold that changes the field rewrites the whole
+    object, and a cold search reads the whole `tok8` section. The range-read
+    layout (`MVS_MVH1`, `candidates=plaid`) is the planned path for large
+    fields; no generation names it, and its bytes are not yet in this
+    document.
+25. **MUVERA.** `candidates=muvera` is registered with no encoder. Its fixed
+    dimensional encoding (seeds, partitions, projection) would have to be
+    written into the files (evolution rule 4) before a second implementation
+    could match it.
 
 ## Part C. Evolution rules (normative from 2.0)
 
@@ -2479,11 +2654,11 @@ may break an existing file or an existing reader.
 | 5 Named WAL ops, a rule for unknown flags and kinds | A.3.3 | Positional msgpack; no written rule |
 | 6 Quantizer described in the files | B.4 | Rotation depends on `rand` 0.8's ChaCha8; no test vector for `rabitq1` |
 | 7 Typed postings and filter semantics | B.7 | f64-only numbers; no `value_type`; no null rule |
-| Extension points (root `FORMAT` marker, codec byte per page, encryption slot, `wide` flags, record versions) | A.8, B.11 | Absent |
+| Extension points (root `FORMAT` marker, codec byte per page, encryption slot, `wide` flags, record versions) | A.8, B.12 | Absent |
 
 The corpus, the second reader and the remaining gates are tracked in this repository's README.
 
 ## Part E. Open questions
 
-Each part ends with its own list (A.9 and B.12). They are the input to the 2.0 decisions: each one is settled by a
+Each part ends with its own list (A.9 and B.13). They are the input to the 2.0 decisions: each one is settled by a
 rule in this document or by a test vector in the corpus before 2.0.
