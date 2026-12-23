@@ -530,9 +530,19 @@ string) to its content; a unit variant is the variant name as a string;
 - `{"Multi": [bin(RawF32), ...]}` (one entry per token; once compacted, the
   field's `MVS_MVF1` object, B.10)
 
-Semantics fixed by the code: a DeleteByFilter applies to rows with seq below
-its own seq. Upsert merges into the existing row; Patch applies `set` and
-`unset` to the existing payload (part 2 and the compactor define the fold).
+Semantics fixed by the code (`v2/write/apply.rs`, the one fold the tail, the
+reads and the compactor share):
+
+- An Upsert of an absent id stores the row as given. An Upsert of a stored row
+  merges into it: the payload becomes `{**old, **new}` when both are JSON
+  objects, else the new payload; vectors merge by name, so a vector field the
+  Upsert leaves out keeps its stored value.
+- A Patch sets top-level keys, then removes top-level keys. `unset` names keys
+  literally (`a.b` is the key `a.b`, not `b` inside `a`). A Patch on an absent
+  row, or on a row whose payload is not an object, does nothing.
+- A Delete removes the row. A DeleteByFilter removes every row whose state at
+  that op's seq matches the filter, so it applies to rows with seq below its
+  own. A DeleteNamespace removes every row with a lower seq.
 
 Format 2.0-draft behaviour: payloads are positional arrays. Adding a field to
 any op changes its arity and breaks every existing decoder. The only safe

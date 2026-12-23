@@ -68,6 +68,13 @@ def resign(b: bytes) -> bytes:
     return b[:end] + struct.pack("<Q", xxhash.xxh3_64_intdigest(b[:end])) + b[-8:]
 
 
+WHY_COMPACTED = {
+    "ns_6d76663173": "multi-vector fields of 128 and 64 dimensions, written and compacted by the MVS shard (shard-rs "
+                     "test mvs_format, ref-check 51119814342): a patch, an upsert of the other field with an empty "
+                     "payload on a row holding both (the payload merges), and a delete, over two generations",
+}
+
+
 def main() -> None:
     for d in ("valid", "invalid"):
         shutil.rmtree(HERE / d, ignore_errors=True)
@@ -104,9 +111,10 @@ def main() -> None:
             e = expected(v, top.name)
             e["generation"] = True
             (v / "expected.json").write_text(json.dumps(e, indent=1, sort_keys=True))
-            cases["valid"][v.name] = {"why": "a minipeek namespace compacted by the MVS shard (Compactor::run_once until "
-                                             "idle, then dumped): its documents are the WAL's, and a generation reader "
-                                             "must read the same from chain/, gen/ and blobs/"}
+            why = WHY_COMPACTED.get(top.name, "a minipeek namespace compacted by the MVS shard (Compactor::run_once "
+                                               "until idle, then dumped)")
+            cases["valid"][v.name] = {"why": why + ": its documents are the WAL's, and a generation reader must read "
+                                                  "the same from chain/, gen/ and blobs/"}
 
     # invalid: each one change away from a valid namespace
     base = HERE / "valid" / "shard-ops" / "ns" / "shard_ops"

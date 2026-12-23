@@ -128,6 +128,45 @@ fn build_search_filter_append() {
     let got = search_at(&store, "ns_e2e", &v, "e", &q, Some(&f), &all).unwrap();
     assert_eq!(got.hits[0].id, "new");
 
+    // An upsert merges into the row, as the shard's v2/write/apply.rs folds it: payload keys over the stored ones,
+    // and a vector field the upsert leaves out keeps its stored vector.
+    let rare_top = exact(&rows, &q, 3, |r| r.payload["label"] == "rare" && r.id != target[0] && r.id != target[1]);
+    let mut tag = serde_json::Map::new();
+    tag.insert("tag".into(), serde_json::json!("x"));
+    let mut odd = serde_json::Map::new();
+    odd.insert("label".into(), serde_json::json!("odd"));
+    append(
+        &store,
+        "ns_e2e",
+        &[
+            Op::Upsert { id: target[2].clone(), vectors: vec![], payload: tag.clone() },
+            Op::Upsert { id: rare_top[0].clone(), vectors: vec![], payload: odd },
+        ],
+    )
+    .unwrap();
+    let v = latest(&store, "ns_e2e").unwrap();
+    let hyd = Params { hydrate: true, ..all.clone() };
+    let got = search_at(&store, "ns_e2e", &v, "e", &q, None, &hyd).unwrap();
+    let h = got.hits.iter().find(|h| h.id == target[2]).expect("an upsert without the field keeps its vector");
+    let p = h.payload.as_ref().unwrap();
+    assert_eq!((&p["tag"], &p["label"]), (&serde_json::json!("x"), &rows[target[2][1..].parse::<usize>().unwrap()].payload["label"]));
+    let t1 = got.hits.iter().find(|h| h.id == target[1]);
+    assert!(t1.is_none_or(|h| h.payload.as_ref().unwrap()["label"] == rows[target[1][1..].parse::<usize>().unwrap()].payload["label"]));
+    // The filter judges the merged payload: a generation row the tail relabelled leaves, the rest stay.
+    let got = ids(&search_at(&store, "ns_e2e", &v, "e", &q, Some(&f), &all).unwrap());
+    assert_eq!(got[0], "new");
+    assert!(!got.contains(&rare_top[0]), "{got:?}");
+    assert_eq!(&got[1..3], &rare_top[1..3]);
+    // A tail that makes a generation row match without rewriting its vector is refused, not answered short.
+    let mut rare = serde_json::Map::new();
+    rare.insert("label".into(), serde_json::json!("rare"));
+    let plain = rows.iter().find(|r| r.payload["label"] == "even").unwrap().id.clone();
+    append(&store, "ns_e2e", &[Op::Upsert { id: plain, vectors: vec![], payload: rare }]).unwrap();
+    let v = latest(&store, "ns_e2e").unwrap();
+    let small = Params { k: 3, rerank: 3, ..all.clone() };
+    let e = search_at(&store, "ns_e2e", &v, "e", &q, Some(&f), &small).unwrap_err().to_string();
+    assert!(e.contains("set the filtered key label"), "{e}");
+
     // A second writer of the same commit number is refused.
     let wal_key = format!("ns/ns_e2e/wal/{}.wal", mvs_index::v2::keys::desc(2));
     assert!(store.put_if_absent(&wal_key, vec![0]).is_err());

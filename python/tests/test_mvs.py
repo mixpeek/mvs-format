@@ -216,3 +216,43 @@ def test_cli(tmp_path, capsys):
     assert main(["check", str(tmp_path)]) == 0
     assert "every check passed" in capsys.readouterr().out
     assert main(["check", str(C / "invalid" / "gap")]) == 1
+
+
+def test_the_fold_is_the_shards():
+    """v2/write/apply.rs: an upsert merges payload keys and vectors by name; a patch sets and removes top-level keys."""
+    from mvs_format.namespace import apply
+
+    pts: dict = {}
+    apply(pts, ("upsert", "a", {"x": [1.0], "y": [2.0]}, {"n": 1, "tag": "a", "a.b": 0, "a": {"b": 1}}))
+    apply(pts, ("upsert", "a", {"y": [3.0]}, {}))
+    assert pts["a"] == {"payload": {"n": 1, "tag": "a", "a.b": 0, "a": {"b": 1}}, "vectors": {"x": [1.0], "y": [3.0]}}
+    apply(pts, ("upsert", "a", {}, {"tag": "b"}))
+    assert pts["a"]["payload"]["tag"] == "b" and pts["a"]["payload"]["n"] == 1
+    apply(pts, ("patch", "a", {"m": 2}, ["n", "a.b"]))
+    assert pts["a"]["payload"] == {"tag": "b", "a": {"b": 1}, "m": 2}
+    apply(pts, ("upsert", "s", {}, "text"))
+    apply(pts, ("patch", "s", {"m": 2}, []))
+    assert pts["s"]["payload"] == "text"
+    apply(pts, ("upsert", "s", {}, {"k": 1}))
+    assert pts["s"]["payload"] == {"k": 1}
+    apply(pts, ("patch", "absent", {"m": 2}, []))
+    assert "absent" not in pts
+
+
+def test_the_shards_multi_vector_generation_holds_the_logged_tokens():
+    """ns_6d76663173: tokens read from the shard's MVS_MVF1 objects equal the logged f32 values bit for bit."""
+    from mvs_format.namespace import apply
+
+    ns = mvs.open(C / "valid" / "shard-compacted-ns_6d76663173").namespace("ns_6d76663173")
+    logged: dict = {}
+    for c in ns.commits():
+        for op in c["ops"]:
+            apply(logged, op)
+    got = ns.documents()
+    assert set(got) == set(logged) == {"r00", "r01", "r02", "r04", "r05"}
+    for i, p in logged.items():
+        assert got[i]["payload"] == p["payload"]
+        assert set(got[i]["vectors"]) == set(p["vectors"])
+        for f, v in p["vectors"].items():
+            a, b = np.asarray(v, np.float32), np.asarray(got[i]["vectors"][f], np.float32)
+            assert a.shape == b.shape and (a.view(np.uint32) == b.view(np.uint32)).all(), (i, f)

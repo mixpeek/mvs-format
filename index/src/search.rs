@@ -242,9 +242,10 @@ pub fn search_at(
     let meta = check_meta(entry, &got.next().unwrap().context("meta.json is missing")?)?;
     let hb = got.next().unwrap().context("the head is missing")?;
     let extra: Vec<Option<Vec<u8>>> = got.collect();
-    // The tail, oldest commit first: the last op on an id decides it.
-    let mut tail: HashMap<String, Option<(Option<Vec<f32>>, serde_json::Map<String, serde_json::Value>)>> =
-        HashMap::new();
+    // The tail, oldest commit first, folded as the shard folds it (its v2/write/apply.rs): an upsert merges into
+    // the row, payload keys over the stored ones and vectors by name, so an upsert that leaves out this field keeps
+    // the row's vector. A row the tail did not delete first may hold generation state under what the tail wrote.
+    let mut tail: HashMap<String, Option<TailRow>> = HashMap::new();
     for ((n, _), b) in tail_keys.iter().zip(tail_bytes) {
         let b = b.with_context(|| format!("BlockMissing: WAL commit {n}"))?;
         let (got_n, ops) = crate::wal::decode_commit(&b)?;
@@ -253,7 +254,16 @@ pub fn search_at(
             match op {
                 crate::wal::Op::Upsert { id, vectors, payload } => {
                     let v = vectors.into_iter().find(|(f, _)| f == field).map(|(_, v)| v);
-                    tail.insert(id, Some((v, payload)));
+                    let row = match tail.remove(&id) {
+                        None => TailRow { vector: v, payload, fresh: false },
+                        Some(None) => TailRow { vector: v, payload, fresh: true },
+                        Some(Some(mut r)) => {
+                            r.vector = v.or(r.vector);
+                            r.payload.extend(payload);
+                            r
+                        }
+                    };
+                    tail.insert(id, Some(row));
                 }
                 crate::wal::Op::Delete { id } => {
                     tail.insert(id, None);
@@ -510,21 +520,66 @@ pub fn search_at(
     }
     let n_cands = cands.len();
     let mut hits = rerank(store, &head, query, cands, p.rerank_gap)?;
+    // Rows whose payload is the generation's with the tail's keys over it, merged after hydration.
+    let mut overlay: HashMap<String, serde_json::Map<String, serde_json::Value>> = HashMap::new();
     if !tail.is_empty() {
-        // A row the tail rewrote or deleted answers from the tail.
-        hits.retain(|h| !tail.contains_key(&h.id));
+        let in_hits: HashSet<String> = hits.iter().map(|h| h.id.clone()).collect();
+        // Under a filter, a row the tail wrote over without the filtered key is judged on its merged payload, which
+        // needs the generation's payload: read those from the payload runs.
+        let fkey = filter.map(|f| match f {
+            Filter::Eq { field, .. } | Filter::Range { field, .. } => field.split('.').next().unwrap_or(field),
+        });
+        let need: Vec<String> = match fkey {
+            Some(k) => tail
+                .iter()
+                .filter_map(|(id, r)| r.as_ref().map(|r| (id, r)))
+                .filter(|(_, r)| !r.fresh && !r.payload.contains_key(k))
+                .filter(|(id, r)| r.vector.is_some() || in_hits.contains(*id))
+                .map(|(id, _)| id.clone())
+                .collect(),
+            None => Vec::new(),
+        };
+        let olds = gen_payloads(store, &meta.payload_runs, &need, p.gap)?;
+        // The payload a filter judges: the tail's alone for a fresh row, else the generation's under the tail's.
+        let merged = |id: &str, r: &TailRow| -> serde_json::Map<String, serde_json::Value> {
+            let mut m = if r.fresh { serde_json::Map::new() } else { olds.get(id).cloned().unwrap_or_default() };
+            m.extend(r.payload.clone());
+            m
+        };
+        // A generation hit keeps its place when the tail upserted only other fields and payload keys.
+        hits.retain(|h| match tail.get(&h.id) {
+            None => true,
+            Some(Some(r)) if r.vector.is_none() && !r.fresh => filter.is_none_or(|f| f.admits(&merged(&h.id, r))),
+            Some(_) => false,
+        });
         let qn = crate::index::simd::l2_norm(query);
         for (id, row) in &tail {
-            if let Some((Some(v), payload)) = row {
-                if filter.is_none_or(|f| f.admits(payload)) {
-                    ensure!(v.len() == query.len(), "{id} in the tail has {} dimensions", v.len());
-                    hits.push(Hit {
-                        id: id.clone(),
-                        score: score(head.metric, query, qn, v),
-                        payload: p.hydrate.then(|| serde_json::Value::Object(payload.clone())),
-                    });
-                }
+            let Some(r) = row else { continue };
+            if !r.fresh {
+                overlay.insert(id.clone(), r.payload.clone());
             }
+            let Some(v) = &r.vector else {
+                // The vector is the generation's. If the tail wrote the filtered key so that the row now matches,
+                // the generation may have filtered it out before scoring, and its score is not in hand.
+                if let (Some(f), Some(k)) = (filter, fkey) {
+                    ensure!(
+                        r.fresh || in_hits.contains(id) || !r.payload.contains_key(k) || !f.admits(&r.payload),
+                        "{id}: the tail set the filtered key {k} on a row whose vector is in the generation; this \
+                         searcher does not rescore generation rows for the tail yet (compact first, or read with \
+                         mvs_format)"
+                    );
+                }
+                continue;
+            };
+            if filter.is_some_and(|f| !f.admits(&merged(id, r))) {
+                continue;
+            }
+            ensure!(v.len() == query.len(), "{id} in the tail has {} dimensions", v.len());
+            hits.push(Hit {
+                id: id.clone(),
+                score: score(head.metric, query, qn, v),
+                payload: (p.hydrate && r.fresh).then(|| serde_json::Value::Object(r.payload.clone())),
+            });
         }
         hits.sort_by(|a, b| b.score.total_cmp(&a.score).then_with(|| a.id.cmp(&b.id)));
     }
@@ -556,6 +611,19 @@ pub fn search_at(
             }
         }
     }
+    if p.hydrate {
+        for h in &mut hits {
+            if let Some(o) = overlay.get(&h.id) {
+                h.payload = Some(match h.payload.take() {
+                    Some(serde_json::Value::Object(mut m)) => {
+                        m.extend(o.clone());
+                        serde_json::Value::Object(m)
+                    }
+                    _ => serde_json::Value::Object(o.clone()),
+                });
+            }
+        }
+    }
 
     let after = store.reads();
     Ok(Answer {
@@ -573,6 +641,62 @@ pub fn search_at(
         probed_clusters: probed,
         candidates: n_cands,
     })
+}
+
+/// The generation's payload of each of `ids` that it holds, read from its payload runs, newest first (I18).
+fn gen_payloads(
+    store: &Store,
+    runs_: &[crate::v2::segment::RunRef],
+    ids: &[String],
+    gap: u64,
+) -> Result<HashMap<String, serde_json::Map<String, serde_json::Value>>> {
+    let mut out = HashMap::new();
+    if ids.is_empty() || runs_.is_empty() {
+        return Ok(out);
+    }
+    let foots: Vec<Range> = runs_.iter().map(|r| (r.footer.key.clone(), r.footer.off, r.footer.len as u64)).collect();
+    let foots = store.get_merged(&foots, gap, RANGE_SPLIT)?;
+    let mut reqs: Vec<Range> = Vec::new();
+    let mut wants: Vec<(usize, Vec<&String>)> = Vec::new();
+    for (ri, (r, fb)) in runs_.iter().zip(&foots).enumerate() {
+        let foot = runs::decode_footer(fb)?;
+        let mut pages: BTreeMap<usize, Vec<&String>> = BTreeMap::new();
+        for id in ids {
+            if let Some(pg) = foot.page_for(id) {
+                pages.entry(pg).or_default().push(id);
+            }
+        }
+        for (pg, w) in pages {
+            let e = &foot.pages[pg];
+            reqs.push((r.obj.key.clone(), e.off, e.len as u64));
+            wants.push((ri, w));
+        }
+    }
+    let got = store.get_merged(&reqs, gap, RANGE_SPLIT)?;
+    let mut by_run: Vec<(usize, &String, serde_json::Map<String, serde_json::Value>)> = Vec::new();
+    for ((ri, w), b) in wants.iter().zip(&got) {
+        for id in w {
+            if let Some(RunRow::Payload(row)) = runs::find_in_page(RunKind::Payload, b, id)? {
+                let v: serde_json::Value = serde_json::from_slice(&row.json)?;
+                by_run.push((*ri, id, v.as_object().cloned().unwrap_or_default()));
+            }
+        }
+    }
+    // Newest run first: the first run listing an id holds its row.
+    by_run.sort_by_key(|(ri, _, _)| std::cmp::Reverse(runs_[*ri].frontier.0));
+    for (_, id, m) in by_run {
+        out.entry(id.clone()).or_insert(m);
+    }
+    Ok(out)
+}
+
+/// One id's state after the tail: its vector for the searched field when an upsert carried one, and the payload
+/// keys the tail wrote. `fresh` when the tail deleted the row before writing it again, so nothing of the
+/// generation's row is left under it.
+struct TailRow {
+    vector: Option<Vec<f32>>,
+    payload: serde_json::Map<String, serde_json::Value>,
+    fresh: bool,
 }
 
 /// What a filter needs after wave A.

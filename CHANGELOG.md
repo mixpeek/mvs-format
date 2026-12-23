@@ -6,7 +6,21 @@ Spec versions (2.0-draft) are separate from package versions.
 
 ## Unreleased
 
+### Fixed
+
+- The fold now matches the shard's (`v2/write/apply.rs`), now stated in spec A.4:
+  - An upsert of a stored row merges its payload, `{**old, **new}`. Readers used to replace it.
+  - A patch's `unset` removes top-level keys literally.
+  - A patch on a non-object payload does nothing.
+  - In `mvs-index`, an upsert that leaves out the searched field keeps the row's generation vector; it used to
+    drop the row from the results. A filter on tail rows judges the payload merged with the generation's.
+  - Found by the shard-compacted fixture `ns_6d76663173`: the shard's generation and the old log replay disagreed
+    on row `r01`.
+
 ### Added
+
+- `conformance/compacted/ns_6d76663173`: multi-vector fields the MVS shard wrote and compacted itself, in the corpus
+  as `valid/shard-compacted-ns_6d76663173`.
 
 - Spec B.10.7: MUVERA candidates over a multi-vector field. The encoding's seed and parameters live in the field's
   `MultiRef`, and every random choice is a bit of seeded xxh3, so implementations agree bit for bit. Settles open

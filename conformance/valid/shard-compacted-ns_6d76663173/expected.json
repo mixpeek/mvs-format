@@ -1,0 +1,120 @@
+{
+ "after_each_commit": {
+  "1": {
+   "documents": 6,
+   "ids_sha256": "23909abbfffd6bc568c4481c85ac9e8505b2af0c3ee8155875867efb459c82ce"
+  },
+  "2": {
+   "documents": 6,
+   "ids_sha256": "23909abbfffd6bc568c4481c85ac9e8505b2af0c3ee8155875867efb459c82ce"
+  },
+  "3": {
+   "documents": 6,
+   "ids_sha256": "23909abbfffd6bc568c4481c85ac9e8505b2af0c3ee8155875867efb459c82ce"
+  },
+  "4": {
+   "documents": 5,
+   "ids_sha256": "98fbefd8a030f94efbe84ee0a33584448d6b7f10e862e5a2aa24297af4d6f2df"
+  }
+ },
+ "commits": 4,
+ "final_documents": {
+  "r00": {
+   "payload": {
+    "tag": "c"
+   },
+   "vectors": {
+    "mv128": {
+     "kind": "multi",
+     "shape": [
+      3,
+      128
+     ],
+     "sum": -11.9386
+    },
+    "mv64": {
+     "kind": "multi",
+     "shape": [
+      2,
+      64
+     ],
+     "sum": 5.9132
+    }
+   }
+  },
+  "r01": {
+   "payload": {
+    "n": 1,
+    "tag": "a"
+   },
+   "vectors": {
+    "mv128": {
+     "kind": "multi",
+     "shape": [
+      4,
+      128
+     ],
+     "sum": 12.3823
+    },
+    "mv64": {
+     "kind": "multi",
+     "shape": [
+      3,
+      64
+     ],
+     "sum": -3.6953
+    }
+   }
+  },
+  "r02": {
+   "payload": {
+    "n": 2,
+    "tag": "b"
+   },
+   "vectors": {
+    "mv64": {
+     "kind": "multi",
+     "shape": [
+      5,
+      64
+     ],
+     "sum": -1.5162
+    }
+   }
+  },
+  "r04": {
+   "payload": {
+    "n": 4
+   },
+   "vectors": {
+    "mv128": {
+     "kind": "multi",
+     "shape": [
+      1,
+      128
+     ],
+     "sum": 1.4041
+    }
+   }
+  },
+  "r05": {
+   "payload": {
+    "n": 5
+   },
+   "vectors": {
+    "mv64": {
+     "kind": "multi",
+     "shape": [
+      2,
+      64
+     ],
+     "sum": 6.8108
+    }
+   }
+  }
+ },
+ "generation": true,
+ "namespace": "ns_6d76663173",
+ "wal_ops": 9,
+ "wal_setsum": "9b994274c96050402bc77478f819a2a9830396567bee81991e11405221925e4d"
+}

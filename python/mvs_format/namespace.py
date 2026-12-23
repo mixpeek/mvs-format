@@ -126,20 +126,24 @@ class Namespace:
 
 
 def apply(points: dict[str, dict], op: tuple) -> None:
-    """Fold one op. An upsert replaces the payload and merges vectors by name; a patch sets and unsets paths."""
+    """Fold one op, as the shard's `v2/write/apply.rs` does. An upsert merges into the stored row: payload
+    `{**old, **new}` when both are objects (else the new payload), vectors by name. A patch sets and unsets paths."""
     k = op[0]
     if k == "upsert":
         prev = points.get(op[1])
         vecs = {**(prev["vectors"] if prev else {}), **op[2]}
-        points[op[1]] = {"payload": op[3], "vectors": vecs}
+        old, new = (prev["payload"] if prev else None), op[3]
+        payload = {**old, **new} if isinstance(old, dict) and isinstance(new, dict) else new
+        points[op[1]] = {"payload": payload, "vectors": vecs}
     elif k == "patch":
+        # top-level keys, set then removed; a patch on an absent row or a non-object payload does nothing
         r = points.get(op[1])
-        if r is not None:
+        if r is not None and isinstance(r["payload"], dict):
             p = json.loads(json.dumps(r["payload"]))
             for key, v in op[2].items():
                 p[key] = v
-            for path in op[3]:
-                _unset(p, path)
+            for key in op[3]:
+                p.pop(key, None)
             r["payload"] = p
     elif k == "delete":
         points.pop(op[1], None)
@@ -149,15 +153,6 @@ def apply(points: dict[str, dict], op: tuple) -> None:
     elif k == "delete_namespace":
         points.clear()
 
-
-def _unset(d: dict, path: str) -> None:
-    parts = path.split(".")
-    for p in parts[:-1]:
-        d = d.get(p) if isinstance(d, dict) else None
-        if d is None:
-            return
-    if isinstance(d, dict):
-        d.pop(parts[-1], None)
 
 
 def _get(d, path: str):
